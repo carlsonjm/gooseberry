@@ -164,6 +164,9 @@ Window {
             readonly property bool selecting: body.selectedText.length > 0 || touchSelect.selecting
             // Typed on where it stands.
             readonly property bool writing: root.writingId !== "" && root.writingId === modelData.id
+            // A checklist shows its boxes to tick until it is typed on.
+            readonly property bool boxes: modelData.checklist === true && !writing
+            readonly property real wordsHeight: boxes ? boxList.implicitHeight : body.implicitHeight
             // Resized by its corner, a note keeps that size; otherwise it is
             // as wide as every note and as tall as its words.
             readonly property bool sized: modelData.width > 0 && modelData.height > 0
@@ -171,7 +174,7 @@ Window {
             // Typed on, with the cursor in a word the dictionary does not
             // know: what it might have been is offered along its foot.
             readonly property bool fixing: writing && bodySpelling.word.length > 0 && !selecting && !offerCopy
-            readonly property real fitHeight: Math.min(root.noteWidth, body.implicitHeight + 28) + toolsRoom
+            readonly property real fitHeight: Math.min(root.noteWidth, wordsHeight + 28) + toolsRoom
             // The size while the corner is held, and as it was let go until
             // the note comes back with it kept.
             property bool resizing: false
@@ -373,13 +376,13 @@ Window {
                 y: 14
                 width: parent.width - 28
                 height: note.sized || note.liveHeight > 0 ? Math.max(0, note.height - 28 - note.toolsRoom)
-                                                          : Math.min(body.implicitHeight, root.noteWidth - 28)
+                                                          : Math.min(note.wordsHeight, root.noteWidth - 28)
                 contentWidth: width
-                contentHeight: body.height
+                contentHeight: note.boxes ? boxList.implicitHeight : body.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
-                readonly property bool overflows: body.implicitHeight > height + 1
+                readonly property bool overflows: note.wordsHeight > height + 1
                 // Scrolled only by the handlers below, so a finger's hold
                 // still selects: a finger slides the words, a mouse keeps its
                 // drag to select them and turns the wheel to scroll.
@@ -409,9 +412,77 @@ Window {
                     }
                 }
 
+                // The checklist's lines, a box before each item; a tap on a
+                // box ticks it, a tap on the words types on the note.
+                Column {
+                    id: boxList
+                    objectName: "stuckChecklist-" + note.modelData.id
+                    visible: note.boxes
+                    width: words.width
+                    Repeater {
+                        model: note.boxes ? note.modelData.lines : []
+                        delegate: Item {
+                            id: line
+                            required property var modelData
+                            required property int index
+                            width: boxList.width
+                            height: Math.max(item ? 30 : 0, lineWords.implicitHeight + (item ? 8 : 4))
+                            readonly property bool item: modelData.item === true
+                            readonly property bool checked: modelData.checked === true
+
+                            Rectangle {
+                                id: tick
+                                objectName: "stuckTick-" + note.modelData.id + "-" + line.index
+                                visible: line.item
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 16
+                                height: 16
+                                radius: 4
+                                color: line.checked ? "#1A1A1A" : "transparent"
+                                border.width: line.checked ? 0 : 1.5
+                                border.color: Qt.rgba(0.1, 0.1, 0.1, tickPress.pressed ? 0.9 : 0.6)
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.checked: line.checked
+                                Accessible.name: line.modelData.text
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: line.checked
+                                    text: "✓" // not translated: a tick
+                                    color: note.modelData.colourHex
+                                    font.pixelSize: 12
+                                    font.weight: Font.Bold
+                                }
+                                // Taller and wider than drawn, for a finger.
+                                MouseArea {
+                                    id: tickPress
+                                    anchors.centerIn: parent
+                                    width: 36
+                                    height: 36
+                                    onClicked: root.stuck.setLineChecked(note.modelData.id, line.index, !line.checked)
+                                }
+                            }
+                            Text {
+                                id: lineWords
+                                x: line.item ? 26 : 0
+                                width: parent.width - x
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: line.modelData.text
+                                color: "#1A1A1A"
+                                opacity: line.checked ? 0.5 : 1
+                                font.pixelSize: 14
+                                font.weight: Font.Medium
+                                font.strikeout: line.checked
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                }
+
                 TextEdit {
                     id: body
                     objectName: "stuckWords-" + note.modelData.id
+                    visible: !note.boxes
                     width: words.width
                     height: Math.max(implicitHeight, words.height)
                     color: "#1A1A1A"

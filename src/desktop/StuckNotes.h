@@ -82,6 +82,9 @@ public:
     Q_INVOKABLE void write(const QString &noteId);
     Q_INVOKABLE void setWritingText(const QString &text);
     Q_INVOKABLE void stopWriting();
+    // A checklist line ticked or unticked on a note over the window, kept at
+    // once; the note typed on takes it as its own writing.
+    Q_INVOKABLE void setLineChecked(const QString &noteId, int line, bool checked);
     // The surface lost the keys, to the window under it or to any other: any
     // typing ends, kept, and the notes stay open beside the work.
     Q_INVOKABLE void keysLeft();

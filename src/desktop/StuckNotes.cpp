@@ -2,6 +2,7 @@
 #include "StuckNotes.h"
 
 #include "Capture.h"
+#include "Checklist.h"
 #include "Log.h"
 #include "NoteStore.h"
 #include "WindowContext.h"
@@ -114,7 +115,21 @@ QVariantList StuckNotes::currentShownNotes() const
     }
     for (const Note &note : std::as_const(notes)) {
         const bool writing = note.id == m_writingId && !m_writingShown.isEmpty();
+        const QString text = writing ? m_writingShown.value(QStringLiteral("text")).toString() : note.text;
+        // A checklist shows its lines with boxes to tick, as the card does.
+        QVariantList lines;
+        const bool checklist = Checklist::contains(text);
+        if (checklist) {
+            const QList<ChecklistLine> all = Checklist::lines(text);
+            for (const ChecklistLine &line : all) {
+                lines.append(QVariantMap{{QStringLiteral("text"), line.text},
+                                         {QStringLiteral("item"), line.item},
+                                         {QStringLiteral("checked"), line.checked}});
+            }
+        }
         list.append(QVariantMap{
+            {QStringLiteral("checklist"), checklist},
+            {QStringLiteral("lines"), lines},
             {QStringLiteral("id"), note.id},
             // Its words as typing began: the surface holds the words typed
             // since, and a change here would make the note anew under them.
@@ -304,6 +319,27 @@ void StuckNotes::setWritingText(const QString &text)
     if (!m_writingId.isEmpty()) {
         m_writer->setText(text);
     }
+}
+
+void StuckNotes::setLineChecked(const QString &noteId, int line, bool checked)
+{
+    if (noteId == m_writingId && m_writer) {
+        m_writer->setLineChecked(line, checked);
+        refresh();
+        return;
+    }
+    std::optional<Note> note = m_store->note(noteId);
+    if (!note) {
+        return;
+    }
+    const QString text = Checklist::withChecked(note->text, line, checked);
+    if (text == note->text) {
+        return;
+    }
+    note->text = text;
+    qCInfo(DESKTOP) << "a checklist line" << (checked ? "ticked" : "unticked") << "on a note over a window";
+    m_store->save(*note);
+    refresh();
 }
 
 void StuckNotes::stopWriting()

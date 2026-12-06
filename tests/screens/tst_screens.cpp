@@ -178,6 +178,22 @@ public:
     int left = 0;
     int unfolded = 0;
 
+    // The note as a checklist, as StuckNotes reads one: a heading, an item
+    // and a ticked item.
+    void useChecklist()
+    {
+        QVariantMap note = m_notes.constFirst().toMap();
+        note[QStringLiteral("text")] = QStringLiteral("Label\n- [ ] milk\n- [x] eggs");
+        note[QStringLiteral("checklist")] = true;
+        note[QStringLiteral("lines")] = QVariantList{
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("Label")}, {QStringLiteral("item"), false}, {QStringLiteral("checked"), false}},
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("milk")}, {QStringLiteral("item"), true}, {QStringLiteral("checked"), false}},
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("eggs")}, {QStringLiteral("item"), true}, {QStringLiteral("checked"), true}}};
+        m_notes = {note};
+    }
+    // Lines ticked or unticked, as "line:checked".
+    QStringList ticked;
+
     void setFolded(bool folded)
     {
         m_folded = folded;
@@ -197,6 +213,10 @@ Q_SIGNALS:
     void foldedChanged();
 
 public Q_SLOTS:
+    void setLineChecked(const QString &id, int line, bool checked)
+    {
+        ticked.append(QStringLiteral("%1:%2:%3").arg(id).arg(line).arg(checked));
+    }
     void write(const QString &id)
     {
         written.append(id);
@@ -557,6 +577,36 @@ private Q_SLOTS:
         QCOMPARE(editor->property("selectedText").toString(), QStringLiteral("docker"));
         QTest::keyClick(m_view.get(), Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("docker"));
+    }
+
+    // A checklist over a window shows a box before each item, not its
+    // Markdown; a tap on a box ticks the line, and a tap on the words types
+    // on the note.
+    void stuckChecklistTicks()
+    {
+        FakeStuck stuck;
+        stuck.useChecklist();
+        FakeStuckShell shell(&stuck);
+        QQmlComponent component(m_view->engine(), QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("StuckWindow"));
+        std::unique_ptr<QQuickWindow> surface(qobject_cast<QQuickWindow *>(
+            component.createWithInitialProperties({{QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)}})));
+        QVERIFY2(surface, qPrintable(component.errorString()));
+        surface->resize(800, 600);
+        surface->setVisible(true);
+        QVERIFY(QTest::qWaitForWindowExposed(surface.get()));
+        QQuickWindow *window = surface.get();
+        QQuickItem *list = itemNamed(window->contentItem(), QStringLiteral("stuckChecklist-n1"));
+        QTRY_VERIFY(list && list->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckWords-n1"))->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-0"))->isVisible());
+        QQuickItem *milk = itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-1"));
+        QVERIFY(milk && milk->isVisible());
+        picture(window, QStringLiteral("stuck-checklist"));
+        tap(window, milk);
+        QCOMPARE(stuck.ticked, QStringList{QStringLiteral("n1:1:true")});
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2")));
+        QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:false"));
+        QVERIFY(stuck.written.isEmpty());
     }
 
     // A stuck note's words are selected where the note stands and copied,
