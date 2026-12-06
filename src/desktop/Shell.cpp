@@ -248,20 +248,7 @@ void Shell::handle(const QStringList &arguments)
         return;
     }
     if (parser.isSet(capture)) {
-        // The card stays up while the work goes on, so its button is also
-        // the way back to it: up and not in use, it comes forward with the
-        // note as it was; in use, the button puts it away.
-        if (m_captureWindow && m_captureWindow->isVisible() && m_captureWindow->property("shown").toBool()) {
-            if (m_captureWindow->isActive()) {
-                qCInfo(DESKTOP) << "the button again, on the card in use: the card goes away";
-                m_capture->finish();
-            } else {
-                qCInfo(DESKTOP) << "the button again, from the work: the card comes forward";
-                raiseCard();
-            }
-            return;
-        }
-        showCapture();
+        toggleCard();
         return;
     }
     // Opening Gooseberry, from a launcher, a search or a pinned button, opens
@@ -416,6 +403,24 @@ void Shell::raiseCard()
                              << "size:" << window->size();
         });
     }
+}
+
+void Shell::toggleCard()
+{
+    // The card stays up while the work goes on, so its button is also the
+    // way back to it: up and not in use, it comes forward with the note as it
+    // was; in use, the button puts it away.
+    if (m_captureWindow && m_captureWindow->isVisible() && m_captureWindow->property("shown").toBool()) {
+        if (m_captureWindow->isActive()) {
+            qCInfo(DESKTOP) << "the button again, on the card in use: the card goes away";
+            m_capture->finish();
+        } else {
+            qCInfo(DESKTOP) << "the button again, from the work: the card comes forward";
+            raiseCard();
+        }
+        return;
+    }
+    showCapture();
 }
 
 void Shell::showCapture()

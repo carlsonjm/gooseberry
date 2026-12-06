@@ -62,6 +62,9 @@ public:
     void handle(const QStringList &arguments);
 
     Q_INVOKABLE void showCapture();
+    // What the Capture action does: the card on a new note, or, with the
+    // card up, forward again, or away while it is in use.
+    void toggleCard();
     // The card on a new note holding those words, with a way back named
     // back, or none, and a reminder at that time when it is one.
     void showCaptureWith(const QString &text, const QString &back = {}, const QDateTime &remind = {});
