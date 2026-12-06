@@ -74,6 +74,9 @@ public:
     QObject *contextBar = nullptr;
     int boards = 0;
     int wentBack = 0;
+    int cards = 0;
+    int backToQuick = 0;
+    int cardsClosed = 0;
 
     void setBack(const QString &label)
     {
@@ -91,6 +94,9 @@ public Q_SLOTS:
     void showCapture() { }
     void boardFromCard() { ++boards; }
     void goBack() { ++wentBack; }
+    void openAsCard() { ++cards; }
+    void backToQuickNote(QObject *) { ++backToQuick; }
+    void cardClosed(QObject *) { ++cardsClosed; }
     QString applicationName() const { return QStringLiteral("Gooseberry"); }
     QString reminderLabel(const QDateTime &remind, bool onOpen) const { return ReminderWords::label(remind, onOpen); }
     QVariantList reminderChoices() const { return ReminderWords::choices(true); }
@@ -144,6 +150,7 @@ class FakeStuck : public QObject
     Q_PROPERTY(QVariantList shownNotes MEMBER m_notes CONSTANT)
     Q_PROPERTY(QString writingId MEMBER m_writingId NOTIFY writingChanged)
     Q_PROPERTY(QString writingText MEMBER m_writingText NOTIFY writingTextChanged)
+    Q_PROPERTY(QVariantList writingLines MEMBER m_writingLines NOTIFY writingTextChanged)
     Q_PROPERTY(bool folded MEMBER m_folded NOTIFY foldedChanged)
 
 public:
@@ -172,6 +179,26 @@ public:
     int left = 0;
     int unfolded = 0;
 
+    // The note as a checklist, as StuckNotes reads one: a heading, an item
+    // and a ticked item.
+    void useChecklist()
+    {
+        QVariantMap note = m_notes.constFirst().toMap();
+        note[QStringLiteral("text")] = QStringLiteral("Label\n- [ ] milk\n- [x] eggs");
+        note[QStringLiteral("checklist")] = true;
+        note[QStringLiteral("lines")] = QVariantList{
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("Label")}, {QStringLiteral("item"), false}, {QStringLiteral("checked"), false}},
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("milk")}, {QStringLiteral("item"), true}, {QStringLiteral("checked"), false}},
+            QVariantMap{{QStringLiteral("text"), QStringLiteral("eggs")}, {QStringLiteral("item"), true}, {QStringLiteral("checked"), true}}};
+        m_notes = {note};
+    }
+    // Lines ticked or unticked, as "line:checked".
+    QStringList ticked;
+    // The checklist typed on: its lines' words as typed, and the line each
+    // new box followed.
+    QStringList lineWords;
+    QList<int> boxesAfter;
+
     void setFolded(bool folded)
     {
         m_folded = folded;
@@ -191,11 +218,16 @@ Q_SIGNALS:
     void foldedChanged();
 
 public Q_SLOTS:
+    void setLineChecked(const QString &id, int line, bool checked)
+    {
+        ticked.append(QStringLiteral("%1:%2:%3").arg(id).arg(line).arg(checked));
+    }
     void write(const QString &id)
     {
         written.append(id);
         m_writingId = id;
         m_writingText = m_notes.constFirst().toMap().value(QStringLiteral("text")).toString();
+        m_writingLines = m_notes.constFirst().toMap().value(QStringLiteral("lines")).toList();
         Q_EMIT writingChanged();
         Q_EMIT writingTextChanged();
     }
@@ -203,6 +235,27 @@ public Q_SLOTS:
     {
         typed.append(text);
         m_writingText = text;
+    }
+    void setWritingLine(int line, const QString &text)
+    {
+        lineWords.append(QStringLiteral("%1:%2").arg(line).arg(text));
+        QVariantMap row = m_writingLines.at(line).toMap();
+        row[QStringLiteral("text")] = text;
+        m_writingLines[line] = row;
+        Q_EMIT writingTextChanged();
+    }
+    void addWritingItemAfter(int line)
+    {
+        boxesAfter.append(line);
+        m_writingLines.insert(line + 1, QVariantMap{{QStringLiteral("text"), QString()},
+                                                    {QStringLiteral("item"), true},
+                                                    {QStringLiteral("checked"), false}});
+        Q_EMIT writingTextChanged();
+    }
+    void removeWritingLine(int line)
+    {
+        m_writingLines.removeAt(line);
+        Q_EMIT writingTextChanged();
     }
     void stopWriting()
     {
@@ -237,6 +290,7 @@ private:
     QVariantList m_notes;
     QString m_writingId;
     QString m_writingText;
+    QVariantList m_writingLines;
     bool m_folded = false;
 };
 
@@ -253,6 +307,19 @@ public:
 
 private:
     QObject *m_stuck;
+};
+
+// The shell as it opens a note over a window as a Card.
+class FakeCardShell : public FakeStuckShell
+{
+    Q_OBJECT
+
+public:
+    using FakeStuckShell::FakeStuckShell;
+    QStringList cards;
+
+public Q_SLOTS:
+    void openStuckAsCard(const QString &id) { cards.append(id); }
 };
 
 namespace {
@@ -551,6 +618,83 @@ private Q_SLOTS:
         QCOMPARE(editor->property("selectedText").toString(), QStringLiteral("docker"));
         QTest::keyClick(m_view.get(), Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("docker"));
+    }
+
+    // A checklist over a window shows a box before each item, not its
+    // Markdown; a tap on a box ticks the line, and a tap on the words types
+    // on the note.
+    void stuckChecklistTicks()
+    {
+        FakeStuck stuck;
+        stuck.useChecklist();
+        FakeStuckShell shell(&stuck);
+        QQmlComponent component(m_view->engine(), QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("StuckWindow"));
+        std::unique_ptr<QQuickWindow> surface(qobject_cast<QQuickWindow *>(
+            component.createWithInitialProperties({{QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)}})));
+        QVERIFY2(surface, qPrintable(component.errorString()));
+        surface->resize(800, 600);
+        surface->setVisible(true);
+        QVERIFY(QTest::qWaitForWindowExposed(surface.get()));
+        QQuickWindow *window = surface.get();
+        QQuickItem *list = itemNamed(window->contentItem(), QStringLiteral("stuckChecklist-n1"));
+        QTRY_VERIFY(list && list->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckWords-n1"))->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-0"))->isVisible());
+        QQuickItem *milk = itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-1"));
+        QVERIFY(milk && milk->isVisible());
+        picture(window, QStringLiteral("stuck-checklist"));
+        tap(window, milk);
+        QCOMPARE(stuck.ticked, QStringList{QStringLiteral("n1:1:1")});
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2")));
+        QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:0"));
+        QVERIFY(stuck.written.isEmpty());
+
+        // Typed on, the boxes stay: a tap on milk's words types in that line,
+        // Return makes a new box under it and the cursor goes there, and
+        // Backspace in the empty box takes it away again.
+        QQuickItem *milkWords = itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-1"));
+        QVERIFY(milkWords);
+        tap(window, milkWords);
+        QCOMPARE(stuck.written, QStringList{QStringLiteral("n1")});
+        QTRY_VERIFY(milkWords->hasActiveFocus());
+        QVERIFY(list->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckWords-n1"))->isVisible());
+        type(window, QStringLiteral(" and bread"));
+        QCOMPARE(stuck.lineWords.last(), QStringLiteral("1:milk and bread"));
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(stuck.boxesAfter, QList<int>{1});
+        QQuickItem *fresh = nullptr;
+        QTRY_VERIFY((fresh = itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-2"))) && fresh->hasActiveFocus());
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2"))->isVisible());
+        picture(window, QStringLiteral("stuck-checklist-typing"));
+        QTest::keyClick(window, Qt::Key_Backspace);
+        QTRY_VERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-3")));
+        QTRY_VERIFY(itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-1"))->hasActiveFocus());
+    }
+
+    // The pop-out corner shows on a note pointed at, and opens it as a Card.
+    void stuckNotePopsOut()
+    {
+        FakeStuck stuck;
+        FakeCardShell shell(&stuck);
+        QQmlComponent component(m_view->engine(), QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("StuckWindow"));
+        std::unique_ptr<QQuickWindow> surface(qobject_cast<QQuickWindow *>(
+            component.createWithInitialProperties({{QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)}})));
+        QVERIFY2(surface, qPrintable(component.errorString()));
+        surface->resize(800, 600);
+        surface->setVisible(true);
+        QVERIFY(QTest::qWaitForWindowExposed(surface.get()));
+        QQuickWindow *window = surface.get();
+        QQuickItem *stuckNote = itemNamed(window->contentItem(), QStringLiteral("stuck-n1"));
+        QQuickItem *corner = itemNamed(window->contentItem(), QStringLiteral("stuckPopOut-n1"));
+        QVERIFY(stuckNote && corner);
+        QVERIFY(!corner->isVisible());
+        QTest::mouseMove(window, stuckNote->mapToScene(QPointF(stuckNote->width() / 2, stuckNote->height() / 2)).toPoint());
+        QTRY_VERIFY(corner->isVisible());
+        QVERIFY(corner->mapToItem(stuckNote, QPointF()).x() > stuckNote->width() - 40);
+        picture(window, QStringLiteral("stuck-pop-out"));
+        tap(window, corner);
+        QCOMPARE(shell.cards, QStringList{QStringLiteral("n1")});
     }
 
     // A stuck note's words are selected where the note stands and copied,
@@ -1060,6 +1204,83 @@ private Q_SLOTS:
         picture(m_view.get(), QStringLiteral("note-written"));
     }
 
+    // The one colour list: the + opens a field, Surprise me gives the note a
+    // colour from it at once, a hex typed colours it, and Keep it adds that
+    // colour to the end of the list, for every note; Edit takes colours out.
+    void colourOfOnesOwn()
+    {
+        type(m_view.get(), QStringLiteral("Paint the shed"));
+        tap(m_view.get(), named(QStringLiteral("colourDot")));
+        QVERIFY(named(QStringLiteral("colours"))->isVisible());
+        QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
+        tap(m_view.get(), named(QStringLiteral("makeColour")));
+        QVERIFY(named(QStringLiteral("colourField"))->isVisible());
+        tap(m_view.get(), named(QStringLiteral("surprise")));
+        const QString made = m_capture->colour();
+        QVERIFY2(QRegularExpression(QStringLiteral("^#[0-9A-F]{6}$")).match(made).hasMatch(), qPrintable(made));
+        QCOMPARE(m_store->note(m_capture->noteId())->colour, made);
+        QCOMPARE(m_capture->hexFor(made), made);
+        picture(m_view.get(), QStringLiteral("note-colour-field"));
+        // The hex shows, and a hex typed, with or without its #, colours the
+        // note.
+        QQuickItem *hex = named(QStringLiteral("hexField"));
+        QVERIFY(hex->isVisible());
+        QCOMPARE(hex->property("text").toString(), made);
+        tap(m_view.get(), hex);
+        QTRY_VERIFY(hex->hasActiveFocus());
+        QTest::keySequence(m_view.get(), QKeySequence::SelectAll);
+        type(m_view.get(), QStringLiteral("8fc3f0"));
+        QCOMPARE(m_capture->colour(), QStringLiteral("#8FC3F0"));
+        QTest::keyClick(m_view.get(), Qt::Key_Return);
+        const QString typed = m_capture->colour();
+        tap(m_view.get(), named(QStringLiteral("keepColour")));
+        QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
+        QTRY_VERIFY(named(QStringLiteral("colour-") + typed));
+        QVERIFY(named(QStringLiteral("colour-") + typed)->property("chosen").toBool());
+        QCOMPARE(Gooseberry::noteColours().constLast(), typed);
+
+        // Edit: × takes a colour out of the one list, starters included,
+        // and Done puts the arranging away.
+        tap(m_view.get(), named(QStringLiteral("editColours")));
+        QTRY_VERIFY(named(QStringLiteral("removeColour-stone"))->isVisible());
+        picture(m_view.get(), QStringLiteral("note-colours-edit"));
+        tap(m_view.get(), named(QStringLiteral("removeColour-stone")));
+        QTRY_VERIFY(!Gooseberry::noteColours().contains(QStringLiteral("stone")));
+        QTRY_VERIFY(!named(QStringLiteral("colour-stone")));
+        tap(m_view.get(), named(QStringLiteral("editColours")));
+        QTRY_VERIFY(!named(QStringLiteral("removeColour-lake"))->isVisible());
+
+        // A tap on the page beside the list puts it away.
+        tap(m_view.get(), named(QStringLiteral("sheetsAway")));
+        QVERIFY(!named(QStringLiteral("colours"))->isVisible());
+        Gooseberry::setNoteColours(Gooseberry::colourNames());
+    }
+
+    // The note is written on paper in its own colour, with dark ink on a
+    // light colour and light ink on a dark one; the lists keep the
+    // desktop's own colours.
+    void noteOnItsOwnPaper()
+    {
+        QQuickItem *page = named(QStringLiteral("paper"));
+        QVERIFY(page);
+        m_capture->setColour(QStringLiteral("lake"));
+        QTRY_COMPARE(page->property("color").value<QColor>(), QColor(QStringLiteral("#9ED6CB")));
+        QQuickItem *quick = page->parentItem();
+        QCOMPARE(quick->property("ink").value<QColor>(), QColor(QStringLiteral("#1A1A1A")));
+        m_capture->setColour(QStringLiteral("#203040"));
+        QTRY_COMPARE(page->property("color").value<QColor>(), QColor(QStringLiteral("#203040")));
+        QCOMPARE(quick->property("ink").value<QColor>(), QColor(QStringLiteral("#F8F8FF")));
+        // The text cursor is drawn in the ink, not the desktop's accent.
+        type(m_view.get(), QStringLiteral("x"));
+        QTRY_VERIFY(named(QStringLiteral("noteCursor")));
+        QCOMPARE(named(QStringLiteral("noteCursor"))->property("color").value<QColor>(), QColor(QStringLiteral("#F8F8FF")));
+        tap(m_view.get(), named(QStringLiteral("colourDot")));
+        QVERIFY(named(QStringLiteral("colours"))->property("color").value<QColor>() != QColor(QStringLiteral("#203040")));
+        picture(m_view.get(), QStringLiteral("note-dark-paper"));
+        tap(m_view.get(), named(QStringLiteral("sheetsAway")));
+        m_capture->setColour(QStringLiteral("butter"));
+    }
+
     // One line, already filled in: the folder, and the window in front.
     // Each opens its choices with a tap, and one more chooses.
     void folderAndWindowAreChips()
@@ -1170,7 +1391,6 @@ private Q_SLOTS:
     {
         m_capture->setText(QStringLiteral("Call Sam tomorrow\n- parking\n- deposit\nKeep it in #cabin."));
         QTRY_VERIFY(named(QStringLiteral("offers"))->isVisible());
-        QVERIFY(!named(QStringLiteral("listensHint"))->isVisible());
         QQuickItem *remind = named(QStringLiteral("offer-remind"));
         const QDateTime tomorrow(QDate::currentDate().addDays(1), QTime(9, 0));
         QCOMPARE(remind->property("text").toString(), QStringLiteral("Remind %1").arg(ReminderWords::label(tomorrow, false)));
@@ -1190,38 +1410,87 @@ private Q_SLOTS:
         QTRY_VERIFY(!named(QStringLiteral("offers"))->isVisible());
     }
 
-    // Pick a time: a day on and an hour and a quarter later than the next
-    // whole hour, then Set.
+    // Pick a time: the day stepped to tomorrow, a quick time, the hour
+    // stepped by its arrow and the minutes typed, then the boxes set to a
+    // quarter past ten in the morning, and the one button, which says what it will
+    // do. The arrow goes back to the quick times; a time gone cannot be set.
     void pickATime()
     {
         type(m_view.get(), QStringLiteral("Split Rock review"));
         tap(m_view.get(), named(QStringLiteral("remind")));
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
-        QTRY_VERIFY(named(QStringLiteral("timePicker"))->isVisible());
-        QDateTime start = QDateTime::currentDateTime().addSecs(3600);
-        start.setTime(QTime(start.time().hour(), 0));
+        QQuickItem *picker = named(QStringLiteral("timePicker"));
+        QTRY_VERIFY(picker->isVisible());
+        QVERIFY(!named(QStringLiteral("remind-pick")));
         picture(m_view.get(), QStringLiteral("note-pick"));
-        tap(m_view.get(), named(QStringLiteral("dayOn")));
-        tap(m_view.get(), named(QStringLiteral("hourOn")));
-        tap(m_view.get(), named(QStringLiteral("minutesOn")));
-        // The day shown is the day of the time picked: late in the evening
-        // the hour on carries it past midnight, two days on.
-        const QDateTime picked = start.addDays(1).addSecs(75 * 60);
-        const qint64 daysOn = QDate::currentDate().daysTo(picked.date());
-        QCOMPARE(named(QStringLiteral("pickedDay"))->property("text").toString(),
-                 daysOn == 1 ? QStringLiteral("Tomorrow") : QLocale().toString(picked.date(), QStringLiteral("dddd")));
-        tap(m_view.get(), named(QStringLiteral("setTime")));
+
+        // Back to the quick times, and in again.
+        tap(m_view.get(), named(QStringLiteral("pickBack")));
+        QTRY_VERIFY(named(QStringLiteral("remind-pick")));
+        QVERIFY(!picker->isVisible());
+        tap(m_view.get(), named(QStringLiteral("remind-pick")));
+        QTRY_VERIFY(picker->isVisible());
+
+        // Tomorrow, stepped to from today with the day's arrows.
+        QQuickItem *dayBack = named(QStringLiteral("pickDayBack"));
+        while (dayBack->isEnabled()) {
+            tap(m_view.get(), dayBack);
+        }
+        QCOMPARE(picker->property("dayOffset").toInt(), 0);
+        tap(m_view.get(), named(QStringLiteral("pickDayNext")));
+        QCOMPARE(picker->property("dayOffset").toInt(), 1);
+        const bool twelve = picker->property("twelve").toBool();
+
+        // A quick time, then the boxes stepped by their arrows and the wheel.
+        tap(m_view.get(), named(QStringLiteral("quick-9")));
+        QCOMPARE(named(QStringLiteral("hours"))->property("currentIndex").toInt(), twelve ? 8 : 9);
+        QQuickItem *hourBox = named(QStringLiteral("hours"));
+        tap(m_view.get(), hourBox);
+        QTRY_VERIFY(named(QStringLiteral("hours-up"))->isVisible());
+        tap(m_view.get(), named(QStringLiteral("hours-up")));
+        QCOMPARE(hourBox->property("currentIndex").toInt(), twelve ? 9 : 10);
+        QVERIFY(hourBox->hasActiveFocus());
+        // Typed: 4 then 5 on the minutes chooses 45; Down steps back to 30.
+        QQuickItem *minuteBox = named(QStringLiteral("minutes"));
+        minuteBox->forceActiveFocus();
+        QTest::keyClick(m_view.get(), Qt::Key_4);
+        QTest::keyClick(m_view.get(), Qt::Key_5);
+        QCOMPARE(minuteBox->property("currentIndex").toInt(), 3);
+        QTest::keyClick(m_view.get(), Qt::Key_Down);
+        QCOMPARE(minuteBox->property("currentIndex").toInt(), 2);
+        picture(m_view.get(), QStringLiteral("note-pick-time"));
+        named(QStringLiteral("hours"))->setProperty("currentIndex", twelve ? 9 : 10);
+        named(QStringLiteral("minutes"))->setProperty("currentIndex", 1);
+        if (twelve) {
+            named(QStringLiteral("halfDay"))->setProperty("currentIndex", 0);
+        }
+        const QDateTime picked(QDate::currentDate().addDays(1), QTime(10, 15));
+        QQuickItem *set = named(QStringLiteral("setTime"));
+        QCOMPARE(set->property("text").toString(),
+                 QStringLiteral("Remind tomorrow at %1").arg(QLocale().toString(QTime(10, 15), QLocale::ShortFormat)));
+        tap(m_view.get(), set);
         QCOMPARE(m_capture->remindAt(), picked);
-        QVERIFY(!named(QStringLiteral("timePicker"))->isVisible());
-        // Nothing before now can be picked.
+        QVERIFY(!picker->isVisible());
+
+        // Today, at an hour already gone, the button cannot set it.
         tap(m_view.get(), named(QStringLiteral("remind")));
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
-        for (int i = 0; i < 3; ++i) {
-            tap(m_view.get(), named(QStringLiteral("dayBack")));
-            tap(m_view.get(), named(QStringLiteral("hourBack")));
+        QTRY_VERIFY(picker->isVisible());
+        while (named(QStringLiteral("pickDayBack"))->isEnabled()) {
+            tap(m_view.get(), named(QStringLiteral("pickDayBack")));
         }
-        tap(m_view.get(), named(QStringLiteral("setTime")));
-        QVERIFY(m_capture->remindAt() > QDateTime::currentDateTime());
+        const QDateTime gone = QDateTime::currentDateTime().addSecs(-3600);
+        if (gone.date() == QDate::currentDate()) {
+            const int hour = gone.time().hour();
+            named(QStringLiteral("hours"))->setProperty("currentIndex", twelve ? (hour % 12 == 0 ? 11 : hour % 12 - 1) : hour);
+            if (twelve) {
+                named(QStringLiteral("halfDay"))->setProperty("currentIndex", hour >= 12 ? 1 : 0);
+            }
+            named(QStringLiteral("minutes"))->setProperty("currentIndex", 0);
+            QTRY_VERIFY(!set->isEnabled());
+            tap(m_view.get(), set);
+            QCOMPARE(m_capture->remindAt(), picked);
+        }
     }
 
     // Checklist turns the lines into items under their heading, each ticked
@@ -1279,6 +1548,43 @@ private Q_SLOTS:
         QVERIFY(!m_capture->checklist());
         QCOMPARE(m_store->note(m_capture->noteId())->text, QStringLiteral("Groceries\ncoffee\noats\nlemons"));
         QVERIFY(!pad->isVisible());
+    }
+
+    // A checklist always has its title line: started on an empty note, the
+    // cursor waits in the first box under an empty title; one line written
+    // first becomes the title; a list starting with an item offers Title.
+    void checklistKeepsATitle()
+    {
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QVERIFY(m_capture->checklist());
+        QQuickItem *pad = named(QStringLiteral("checklistPad"));
+        QTRY_VERIFY(pad->isVisible());
+        QQuickItem *first = itemNamed(itemNamed(pad, QStringLiteral("line-1")), QStringLiteral("lineText"));
+        QTRY_VERIFY(first && first->hasActiveFocus());
+        QVERIFY(!itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("tick"))->isVisible());
+        type(m_view.get(), QStringLiteral("milk"));
+        picture(m_view.get(), QStringLiteral("note-checklist-title"));
+        tap(m_view.get(), itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("lineText")));
+        type(m_view.get(), QStringLiteral("Groceries"));
+        m_capture->flush();
+        QCOMPARE(m_store->note(m_capture->noteId())->text, QStringLiteral("Groceries\n- [ ] milk"));
+
+        // A list that starts with an item: Title on top adds the line.
+        m_capture->setText(QStringLiteral("- [ ] eggs"));
+        QQuickItem *addTitle = itemNamed(pad, QStringLiteral("addTitle"));
+        QTRY_VERIFY(addTitle->isVisible());
+        tap(m_view.get(), addTitle);
+        QTRY_COMPARE(m_capture->text(), QStringLiteral("\n- [ ] eggs"));
+        QTRY_VERIFY(itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("lineText"))->hasActiveFocus());
+        QVERIFY(!addTitle->isVisible());
+
+        // One line written first becomes the title, a box waiting under it.
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QVERIFY(!m_capture->checklist());
+        m_capture->setText(QStringLiteral("Hardware store"));
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QCOMPARE(m_capture->text(), QStringLiteral("Hardware store\n- [ ] "));
+        QTRY_VERIFY(itemNamed(itemNamed(pad, QStringLiteral("line-1")), QStringLiteral("lineText"))->hasActiveFocus());
     }
 
     // More holds what a kept note rarely needs: Copy all, Pin, Tuck away
@@ -1446,6 +1752,29 @@ private Q_SLOTS:
         QCOMPARE(shell.boards, 1);
         QCOMPARE(card->width(), 840.0);
 
+        // Open as Card stands beside Close on any note, written on or not,
+        // and asks for the Card.
+        QQuickItem *asCard = itemNamed(card, QStringLiteral("openAsCard"));
+        QTRY_VERIFY(asCard->isVisible());
+        QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
+        // As on a Card: the colour in the top-left corner, across from Open
+        // as Card and Close, and the words under them in a centred writing
+        // column of a book's measure, never out to the page's edge.
+        QQuickItem *dot = itemNamed(card, QStringLiteral("colourDot"));
+        QQuickItem *words = itemNamed(card, QStringLiteral("page"));
+        QVERIFY(dot->mapToItem(words, QPointF()).x() < 8);
+        QQuickItem *column = itemNamed(card, QStringLiteral("writingColumn"));
+        QVERIFY(column->width() <= 680);
+        const qreal leftGap = column->mapToItem(words, QPointF()).x();
+        const qreal rightGap = words->width() - leftGap - column->width();
+        QVERIFY(leftGap >= 40);
+        QVERIFY(qAbs(leftGap - rightGap) < 1);
+        QVERIFY(qAbs(dot->mapToItem(card, QPointF()).y() - asCard->mapToItem(card, QPointF()).y()) < 1);
+        QCOMPARE(words->property("textTop").toReal(), 48.0);
+        QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote")));
+        tap(window, asCard);
+        QCOMPARE(shell.cards, 1);
+
         // From a search's Notes: the bar leads back, and so does Esc.
         shell.setBack(QStringLiteral("Notes"));
         QQuickItem *back = itemNamed(card, QStringLiteral("back"));
@@ -1464,27 +1793,84 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Escape);
         QCOMPARE(finished.count(), 1);
 
-        // A tap on the card is the card's; a tap beside it puts it away.
+        // A tap on the card is the card's, and a tap beside it, on the work,
+        // leaves it up: it is put away on purpose only.
         QMetaObject::invokeMethod(window, "open");
         QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(int(card->x()) + 120, int(card->y()) + 36));
         QCOMPARE(finished.count(), 1);
         QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(60, 60));
-        QCOMPARE(finished.count(), 2);
+        QCOMPARE(finished.count(), 1);
+        QVERIFY(window->property("shown").toBool());
 
-        // Its close button, at the page's top right, puts it away too.
-        QMetaObject::invokeMethod(window, "open");
+        // Its close button, at the page's top right, puts it away.
         QQuickItem *close = itemNamed(card, QStringLiteral("closeNote"));
         QTRY_VERIFY(close->isVisible());
         QVERIFY(close->width() >= 44 && close->height() >= 44);
         QVERIFY(close->mapToItem(card, QPointF()).x() > card->width() - 80);
         tap(window, close);
-        QCOMPARE(finished.count(), 3);
+        QCOMPARE(finished.count(), 2);
+    }
+
+    // A note as a Card: an ordinary window named by the note's first line,
+    // with no title bar, the note's own controls, and along its top the way
+    // back to the quick card, Minimize, Full screen and Close.
+    void noteAsACard()
+    {
+        m_capture->setText(QStringLiteral("Vet at 3\nOat milk"));
+        m_capture->flush();
+        Places places(m_store.get());
+        PlaceNotes notes(m_store.get());
+        FakeShell shell(m_store.get(), m_capture.get(), &places, &notes);
+        QQmlEngine engine;
+        KLocalization::setupLocalizedContext(&engine);
+        QQmlComponent component(&engine, QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("NoteWindow"));
+        std::unique_ptr<QObject> object(component.createWithInitialProperties({
+            {QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)},
+            {QStringLiteral("capture"), QVariant::fromValue<QObject *>(m_capture.get())},
+        }));
+        QVERIFY2(object, qPrintable(component.errorString()));
+        auto *window = qobject_cast<QQuickWindow *>(object.get());
+        QVERIFY(window);
+        QVERIFY(window->title().startsWith(QStringLiteral("Vet at 3")));
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QQuickItem *back = itemNamed(window->contentItem(), QStringLiteral("backToQuickNote"));
+        QTRY_VERIFY(back && back->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("closeNote"))->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("openAsCard"))->isVisible());
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("tray"))->isVisible());
+        // No title bar: the note's paper to the top, and the window's own
+        // controls inside it, at the top right, the way back first.
+        QVERIFY(window->flags() & Qt::FramelessWindowHint);
+        for (const char *name : {"minimizeCard", "fullScreenCard", "closeCard"}) {
+            QQuickItem *control = itemNamed(window->contentItem(), QString::fromLatin1(name));
+            QVERIFY2(control && control->isVisible(), name);
+            QVERIFY(control->mapToScene(QPointF()).x() > back->mapToScene(QPointF()).x());
+            QVERIFY(control->mapToScene(QPointF()).y() < 52);
+        }
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("cardStrip")));
+        // The colour takes the top-left corner, across from the controls,
+        // and opens the colours; the dot beside the words is not shown.
+        QQuickItem *colour = itemNamed(window->contentItem(), QStringLiteral("cardColourDot"));
+        QVERIFY(colour && colour->isVisible());
+        QVERIFY(colour->mapToScene(QPointF()).x() < 20 && colour->mapToScene(QPointF()).y() < 52);
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("colourDot"))->isVisible());
+        tap(window, colour);
+        QTRY_VERIFY(itemNamed(window->contentItem(), QStringLiteral("colours"))->isVisible());
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("sheetsAway")));
+        QTRY_VERIFY(!itemNamed(window->contentItem(), QStringLiteral("colours"))->isVisible());
+        QCOMPARE(window->color(), QColor(QStringLiteral("#F2D98A")));
+        picture(window, QStringLiteral("note-as-card"));
+        tap(window, back);
+        QCOMPARE(shell.backToQuick, 1);
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("closeCard")));
+        QTRY_COMPARE(shell.cardsClosed, 1);
     }
 
     // Opened from a search's Notes, the card comes up as the search goes,
     // and the desktop may hand the keyboard back to the window under them:
     // the card asks for it back and stays. Once it has settled, the keyboard
-    // moving elsewhere is the person going back to the work, and it goes.
+    // moving elsewhere is the person working beside it, and it stays up.
     void cardKeepsTheKeyboardAsItOpens()
     {
         Places places(m_store.get());
@@ -1511,8 +1897,11 @@ private Q_SLOTS:
 
         QTest::qWait(1100);
         work.requestActivate();
-        QTRY_COMPARE(finished.count(), 1);
-        QVERIFY(!window->property("shown").toBool());
+        QTRY_VERIFY(work.isActive());
+        QTest::qWait(200);
+        QCOMPARE(finished.count(), 0);
+        QVERIFY(window->property("shown").toBool());
+        QVERIFY(window->isVisible());
     }
 
     void boardGathersAndActs()

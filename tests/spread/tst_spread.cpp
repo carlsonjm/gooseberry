@@ -340,13 +340,13 @@ private Q_SLOTS:
     }
 
     // Without Kadunce the card is as it always was: centred, and All notes
-    // opens the board's window.
+    // opens the board's window. Presses beside it reach the work.
     void withoutKadunce()
     {
         setKadunce(false);
         openCard();
         QVERIFY(!m_shell->guest()->active());
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         tapAllNotes();
         QVERIFY(m_kadunce->calls().isEmpty());
     }
@@ -381,7 +381,7 @@ private Q_SLOTS:
         });
         openCard();
         QVERIFY(!m_shell->guest()->active());
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         QCOMPARE(m_kadunce->methods().contains(QStringLiteral("beginCompanionGuest")), asked);
         tapAllNotes();
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("endLauncherGuest")));
@@ -409,7 +409,7 @@ private Q_SLOTS:
         tapAllNotes();
         QTRY_COMPARE(m_kadunce->methods().count(QStringLiteral("endLauncherGuest")), 1);
         QVERIFY(!m_shell->guest()->active());
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("setLauncherGuestExpanded")));
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("prepareLauncherGuestLaunch")));
 
@@ -429,7 +429,7 @@ private Q_SLOTS:
         QTest::keyClick(card(), Qt::Key_Escape);
         QTRY_VERIFY(!card()->isVisible());
         QTRY_COMPARE(m_kadunce->methods().count(QStringLiteral("endLauncherGuest")), 1);
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         QTest::qWait(200);
         QCOMPARE(m_kadunce->methods().count(QStringLiteral("endLauncherGuest")), 1);
     }
@@ -444,7 +444,7 @@ private Q_SLOTS:
         callCard(QStringLiteral("dismissGuest"));
         QTRY_VERIFY(!card()->isVisible());
         QVERIFY(!m_shell->guest()->active());
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         QTest::qWait(200);
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("endLauncherGuest")));
         const auto notes = m_store->notes();
@@ -467,7 +467,7 @@ private Q_SLOTS:
         QVERIFY(!m_shell->guest()->active());
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("companionGuestProtocolVersion")));
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("beginCompanionGuest")));
-        QVERIFY(card()->mask().isEmpty());
+        QTRY_COMPARE(card()->mask(), QRegion(cardGeometry()));
         tapAllNotes();
         QVERIFY(!m_kadunce->methods().contains(QStringLiteral("endLauncherGuest")));
     }

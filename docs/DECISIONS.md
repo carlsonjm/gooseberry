@@ -103,6 +103,11 @@ that belongs to the window, when all Robin wants is to type on it.
 
 ## Notes fold into a dot on their window
 
+Replaced on 5 December: notes brought up over a window stay open while the
+person works in that window or another, and go only when put away, as the
+quick note does ("The quick note stays up beside the work"). What follows is
+kept as the record of the earlier rule.
+
 Once Robin goes back to the window, tapping or clicking into the application
 rather than a note, or goes to another window, its notes fold into one small
 dot where the top note stands, in its colour, with the count when there are
@@ -237,9 +242,12 @@ back on it when that document opens again. Moving a note to another folder
 keeps it stuck. A folder can be made on the board before any workspace or
 window exists, lasts until it is removed, even empty, and removing it sends its
 notes to Inbox. A workspace can be given a folder, and notes written there go
-into it. The quick note shows both answers, already filled in: the folder,
-and the window in front, with a list of the open windows a tap away.
-(The maintainer, 7 October.) This replaces "A project is named once" of
+into it. The quick note shows both answers: the folder, already filled in,
+and Stick to a window, with the open windows a tap away, the one in front
+first. A new note starts stuck to nothing, so sticking is a deliberate choice
+and never a step to undo; only a note started from a window's own + starts
+stuck to it. (The maintainer, 7 October; 6 December: no longer stuck to the
+window in front by default.) This replaces "A project is named once" of
 4 October.
 
 Folders are one level deep and are real folders on disk, so a file manager and
@@ -297,8 +305,9 @@ notes as glyphs, each named when a pointer rests on it, with "Write a day or a
 when once a reminder is set. More holds what a kept note rarely needs: Copy
 all, Pin, Tuck away and Remove. One note is pinned at a time, and the
 desktop's panel keeps it in sight beside a dot that starts a quick note. There
-is no Done: a close button at the page's top right, going back to the work, or
-`Esc` puts the card away, and `Esc` first closes whatever is open on the note.
+is no Done: a close button at the page's top right or `Esc` puts the card
+away, and `Esc` first closes whatever is open on the note (see "The quick note
+stays up beside the work").
 Floating, the card is the size Search floats at on every display, 840 by at
 most 704, trimmed only by a smaller screen. Sizes and spacing come from the
 suite's visual language. (The maintainer, 17 October: "Listens", after first
@@ -386,8 +395,8 @@ beside it, and a desk of folder stacks and windows with their notes.
 ## The quick-note card is a surface of the desktop's own
 
 The card is drawn on a layer of the desktop's own, across the room the panels
-leave: it takes the keyboard with the cursor in the note, and a tap on the work
-around it puts it away. No window is moved. The layer is the one below the
+leave: it takes the keyboard with the cursor in the note, and only the card
+takes presses, so the work around it stays in reach. No window is moved. The layer is the one below the
 on-screen keys, so they stay above the card and take their own touches. On a
 desktop without such layers it is an ordinary window kept above the others.
 The layer asks to be a utility surface, so the window manager's own animation
@@ -400,13 +409,105 @@ away. Only its opacity and place move, so a display that draws fewer frames
 shows the same motion in fewer steps. For its first second the card asks
 for the keyboard back if it loses it: opened from a search's Notes, it comes
 up as the search goes, and the desktop can hand the keyboard to the window
-under them, which would otherwise read as the person going back to the work
-and put the note away before it is seen. This is engineering's choice.
+under them, which would otherwise read as the person turning to the work.
+This is engineering's choice.
 
 Rejected: an ordinary window, which the window manager places where it
 chooses; a panel widget, which exists only where a panel holds it; and the
 layer above the keys, where a surface opened after them covers them and takes
 every touch meant for them, as the desktop's search found.
+
+## The quick note stays up beside the work
+
+The quick-note card stays on screen while the person works in other windows,
+so they can read, select and copy there and write in the note without opening
+it again. Presses beside the card reach the windows under it, and the keyboard
+goes where the person presses: to the work, or back to the note. It is put away
+only on purpose: its close button, `Esc`, or the Notes button or New note
+again while the card is in use; pressed while the person is working elsewhere,
+the same button brings the card forward with the note as it was. In Kadunce's
+Spread, where the card holds Spread's centre, it still goes with Spread.
+(The maintainer, 5 December: Notes as a working surface rather than an
+overlay.) This replaces the card going away at a tap on the work or when
+another window came to the front.
+
+Rejected: a dimmed backdrop behind the card, which would keep the work out of
+reach; and making the card an ordinary window, which the window manager places
+where it chooses and which would lose the card's look.
+
+## A note opens as a Card of its own
+
+Open as Card, beside the quick card's Close on any note, opens the
+same note in an ordinary Gooseberry window, named by its first line, and puts
+the quick card away. Being an ordinary window, it is placed, stacked and shown
+in Spread as any application is, by the window manager; Gooseberry asks
+nothing new of Kadunce. Back to quick note, in Close's place on the Card,
+closes the window and opens the quick card on the same note. Both write the
+same note file, each with its own writing, and a note already open as a Card
+brings that window forward wherever it is opened from. (The maintainer, 5
+December, building on the card that stays up beside the work.) Rejected: a new
+kind of card in Kadunce for notes, which would change Kadunce for one
+application.
+
+## The note's controls open as short lists
+
+Folder, the pin and Remind under the note, and the colour's dot, each open a
+short list rising from the button (hanging under the dot), as More does, with
+the note's choice ticked; the note itself does not move, and a tap beside the
+list puts it away without doing anything else. The line at rest is quiet: the
+folder's name, a pin that names its window only once the note is stuck, and
+no tick for "saved" or hint about shortcuts; offers still appear when the
+words ask. (The maintainer, 6 December: "the mass of pills is not good"; the
+issue was how the buttons opened, rows of pills spreading across the card.)
+Rejected: pills laid out in rows above the line, which pushed the page about
+and read as clutter.
+
+## Colours of one's own are kept by their hex
+
+Past the five, the person makes colours of their own in a field: every hue
+across, light to deep down the field, within a range soft enough for the
+words to read on, with Surprise me for a random one. A note in such a colour
+stores it as `#RRGGBB` in its header, where the five store their names, so
+any version that knows only the five shows the first of them instead. Keep it
+adds the colour to the end of the colour list. (The maintainer, 6 December:
+"an easy fun way to pick their own past the basics.") Rejected: a free colour
+wheel with full saturation and darkness, where the words stop reading on the
+note.
+
+The colour list is one list, not five basics and the person's own apart: the
+five are only where it starts. Edit drags a colour to another place and takes
+any colour out, the five included; a new note takes the first colour. A note
+already in a colour taken out keeps it. With every colour taken out, new notes
+take the desktop's accent, so a note always has a colour. The list, at most
+twelve, is kept in Gooseberry's settings folder as `palette`, one colour a
+line; a list never arranged is the five then any colours made before it was
+one list. (The maintainer, 6 December: "note colors should probably be able to
+replace defaults and reorder them, so no need to separate new colors added,
+there just has to be at least one, or it then defaults to whatever the shuffle
+color is set to.")
+
+## A note as a Card has no title bar
+
+The Card draws its own top: the note's paper runs to the top edge, with no
+application icon, and a strip along the top holds the Card's controls inside
+the note, in its ink and the suite's window set: Back to quick note, Minimize,
+Full screen, Close. The rest of the strip moves the window as a title bar does,
+through the desktop's own move, so Cards carries it, stacks it and drops it on
+a side as any other window; its edges resize it. Cards places it as an ordinary
+window because it is not one of Shuffle's own surfaces. (The maintainer,
+6 December: "notes as a card does not need a top bar, and we can draw its
+window buttons inside the body? no need for the icon either really".)
+
+## The quick note is written on paper in its own colour
+
+The quick-note card, and a note opened as a Card, are painted in the note's
+colour, the same paper a note stuck over a window is, so a note looks like
+itself wherever it is written. The ink is chosen by the paper's brightness:
+near-black on a light colour, near-white on a dark one, so a dark colour typed
+as hex still reads. The lists that open over the note (folder, stick, remind,
+colours, More) keep the desktop's own colours. The colour dot keeps a fine
+edge so it shows on its own paper. (The maintainer, 6 December: "How difficult
+is it to make quick notes the same color as the sticky note choice?")
 
 ## With the keys up the card stops a gutter below the Context Bar
 

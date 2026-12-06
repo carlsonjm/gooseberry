@@ -154,7 +154,7 @@ QVariantMap QuickNoteService::SetColour(const QString &colour)
         sendErrorReply(QDBusError::Failed, QStringLiteral("No quick note is open; call Start first."));
         return {};
     }
-    if (!colourNames().contains(colour)) {
+    if (!isColour(colour)) {
         sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Unknown colour: %1").arg(colour));
         return {};
     }
@@ -404,6 +404,16 @@ bool QuickNoteService::OpenOnCard(const QVariantMap &request)
     return m_shell->openNoteWith(noteId, back);
 }
 
+void QuickNoteService::ToggleCard()
+{
+    // The card takes over from what a search had open, as OpenOnCard does.
+    if (m_open) {
+        m_capture->finish();
+        m_open = false;
+    }
+    m_shell->toggleCard();
+}
+
 bool QuickNoteService::RemindOnCard(const QVariantMap &request)
 {
     const QString text = request.value(QStringLiteral("text")).toString();
@@ -558,7 +568,7 @@ QVariantMap QuickNoteService::state(bool open) const
         : m_capture->folder().isEmpty()        ? QStringLiteral("loose")
                                                : QStringLiteral("project");
     QStringList hexes;
-    const QStringList names = colourNames();
+    const QStringList names = noteColours();
     for (const QString &name : names) {
         hexes.append(colourHex(name));
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Window
+import org.kde.kirigami as Kirigami
 
 // A window's stuck notes, shown over it after a tap on the dot in its title
 // bar. The surface lies exactly over the window and follows it; each note
@@ -10,13 +11,14 @@ import QtQuick.Window
 // where it stands, never in a popup, and its words can be selected and
 // copied there. The notes stay up until Robin taps the dot again; a press
 // anywhere else reaches the window underneath, as if the notes were not
-// there, ends the typing and folds the notes into a small dot where the top
-// one stands. A tap on that dot opens them again, the top note ready to type.
+// there and ends the typing, and the notes stay open beside the work. Folded
+// into a small dot where the top one stands, a tap on that dot opens them
+// again, the top note ready to type.
 Window {
     id: root
 
     required property QtObject shell
-    readonly property QtObject stuck: shell.stuck
+    readonly property QtObject stuck: shell ? shell.stuck : null
     readonly property var notes: stuck ? stuck.shownNotes : []
     // The note typed on where it stands, and where its cursor was, so a note
     // made anew under the words, as when it is moved, keeps its place.
@@ -163,6 +165,115 @@ Window {
             readonly property bool selecting: body.selectedText.length > 0 || touchSelect.selecting
             // Typed on where it stands.
             readonly property bool writing: root.writingId !== "" && root.writingId === modelData.id
+            // A checklist shows its boxes, read or typed on: typed on, each
+            // line is written in where it stands, Return starts the next box
+            // and Backspace in an empty one takes it away.
+            readonly property bool boxes: writing ? root.stuck.writingLines !== undefined && root.stuck.writingLines.length > 0
+                                                  : modelData.checklist === true
+            readonly property var boxLines: writing ? root.stuck.writingLines : (modelData.lines || [])
+            // The line a tap landed on, to type in when typing begins.
+            property int tappedLine: -1
+            onBoxLinesChanged: syncBoxes()
+            Component.onCompleted: {
+                syncBoxes();
+                if (writing) {
+                    Qt.callLater(root.focusWriting);
+                }
+            }
+
+            // The lines kept row by row, only added or taken at the end, so
+            // the line being written in stays as it is while the list changes
+            // round it.
+            function syncBoxes() {
+                const lines = boxes ? boxLines : [];
+                while (boxRows.count > lines.length) {
+                    boxRows.remove(boxRows.count - 1);
+                }
+                for (let i = 0; i < lines.length; ++i) {
+                    const line = lines[i];
+                    if (i >= boxRows.count) {
+                        boxRows.append({lineText: line.text, item: line.item === true, checked: line.checked === true});
+                        continue;
+                    }
+                    const row = boxRows.get(i);
+                    if (row.lineText !== line.text) boxRows.setProperty(i, "lineText", line.text);
+                    if (row.item !== (line.item === true)) boxRows.setProperty(i, "item", line.item === true);
+                    if (row.checked !== (line.checked === true)) boxRows.setProperty(i, "checked", line.checked === true);
+                }
+            }
+            ListModel {
+                id: boxRows
+            }
+
+            function focusLine(line, at) {
+                const row = boxRepeater.itemAt(Math.max(0, Math.min(line, boxRepeater.count - 1)));
+                if (row) {
+                    row.focusAt(at);
+                }
+            }
+            function nextBox(line) {
+                root.stuck.addWritingItemAfter(line);
+                Qt.callLater(note.focusLine, line + 1, 0);
+            }
+            function dropBox(line) {
+                root.stuck.removeWritingLine(line);
+                Qt.callLater(note.focusLine, Math.max(0, line - 1), -1);
+            }
+            function tappedAt(position) {
+                tappedLine = -1;
+                if (boxes) {
+                    const p = note.mapToItem(boxList, position.x, position.y);
+                    for (let i = 0; i < boxRepeater.count; ++i) {
+                        const row = boxRepeater.itemAt(i);
+                        if (row && p.y >= row.y && p.y < row.y + row.height) {
+                            tappedLine = i;
+                        }
+                    }
+                }
+                tapped();
+            }
+            // Under the pointer, for the pop-out corner to show.
+            readonly property bool pointed: noteHover.hovered
+
+            HoverHandler {
+                id: noteHover
+            }
+
+            // The pop-out corner, while the note is pointed at or typed on:
+            // the note opens as a Card of its own, as Open as Card does on
+            // the quick note.
+            Rectangle {
+                objectName: "stuckPopOut-" + note.modelData.id
+                visible: (note.pointed || note.writing) && !note.resizing && root.shell.openStuckAsCard !== undefined
+                z: 3
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: 6
+                anchors.topMargin: 6
+                width: 28
+                height: 28
+                radius: 14
+                color: popPress.pressed ? "#3A3A3A" : "#1A1A1A"
+                Accessible.role: Accessible.Button
+                Accessible.name: i18n("Open as Card")
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: Qt.resolvedUrl("icons/suite/shuffle-pop-out.svg")
+                    color: "#FFFFFF"
+                    isMask: true
+                }
+                // Taller and wider than drawn, for a finger.
+                MouseArea {
+                    id: popPress
+                    anchors.centerIn: parent
+                    width: 44
+                    height: 44
+                    onClicked: root.shell.openStuckAsCard(note.modelData.id)
+                }
+            }
+            readonly property real wordsHeight: boxes ? boxList.implicitHeight : body.implicitHeight
             // Resized by its corner, a note keeps that size; otherwise it is
             // as wide as every note and as tall as its words.
             readonly property bool sized: modelData.width > 0 && modelData.height > 0
@@ -170,7 +281,7 @@ Window {
             // Typed on, with the cursor in a word the dictionary does not
             // know: what it might have been is offered along its foot.
             readonly property bool fixing: writing && bodySpelling.word.length > 0 && !selecting && !offerCopy
-            readonly property real fitHeight: Math.min(root.noteWidth, body.implicitHeight + 28) + toolsRoom
+            readonly property real fitHeight: Math.min(root.noteWidth, wordsHeight + 28) + toolsRoom
             // The size while the corner is held, and as it was let go until
             // the note comes back with it kept.
             property bool resizing: false
@@ -263,6 +374,18 @@ Window {
                 if (!writing) {
                     return;
                 }
+                if (boxes) {
+                    for (let i = 0; i < boxRepeater.count; ++i) {
+                        const row = boxRepeater.itemAt(i);
+                        if (row && row.typing) {
+                            return;
+                        }
+                    }
+                    focusLine(tappedLine >= 0 ? tappedLine : boxRepeater.count - 1, -1);
+                    tappedLine = -1;
+                    Qt.inputMethod.show();
+                    return;
+                }
                 if (body.text !== root.stuck.writingText) {
                     body.text = root.stuck.writingText;
                 }
@@ -279,11 +402,7 @@ Window {
                     body.deselect();
                     body.focus = false;
                 }
-            }
-            Component.onCompleted: {
-                if (writing) {
-                    Qt.callLater(root.focusWriting);
-                }
+                syncBoxes();
             }
 
             function startResize() {
@@ -372,13 +491,13 @@ Window {
                 y: 14
                 width: parent.width - 28
                 height: note.sized || note.liveHeight > 0 ? Math.max(0, note.height - 28 - note.toolsRoom)
-                                                          : Math.min(body.implicitHeight, root.noteWidth - 28)
+                                                          : Math.min(note.wordsHeight, root.noteWidth - 28)
                 contentWidth: width
-                contentHeight: body.height
+                contentHeight: note.boxes ? boxList.implicitHeight : body.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
-                readonly property bool overflows: body.implicitHeight > height + 1
+                readonly property bool overflows: note.wordsHeight > height + 1
                 // Scrolled only by the handlers below, so a finger's hold
                 // still selects: a finger slides the words, a mouse keeps its
                 // drag to select them and turns the wheel to scroll.
@@ -408,9 +527,137 @@ Window {
                     }
                 }
 
+                // The checklist's lines, a box before each item; a tap on a
+                // box ticks it, a tap on the words types on the note.
+                Column {
+                    id: boxList
+                    objectName: "stuckChecklist-" + note.modelData.id
+                    visible: note.boxes
+                    width: words.width
+                    Repeater {
+                        id: boxRepeater
+                        model: boxRows
+                        delegate: Item {
+                            id: line
+                            required property string lineText
+                            required property bool item
+                            required property bool checked
+                            required property int index
+                            width: boxList.width
+                            // An empty title stays out of the way while the
+                            // note is read, and says Title while typed on.
+                            readonly property bool emptyTitle: !item && index === 0 && lineText.length === 0
+                            visible: !emptyTitle || note.writing
+                            height: visible ? Math.max(item ? 30 : 0, lineWords.implicitHeight + (item ? 8 : 4)) : 0
+
+                            readonly property bool typing: lineWords.activeFocus
+                            function focusAt(at) {
+                                lineWords.forceActiveFocus();
+                                lineWords.cursorPosition = at < 0 ? lineWords.length : Math.min(at, lineWords.length);
+                            }
+
+                            Rectangle {
+                                id: tick
+                                objectName: "stuckTick-" + note.modelData.id + "-" + line.index
+                                visible: line.item
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 16
+                                height: 16
+                                radius: 4
+                                color: line.checked ? "#1A1A1A" : "transparent"
+                                border.width: line.checked ? 0 : 1.5
+                                border.color: Qt.rgba(0.1, 0.1, 0.1, tickPress.pressed ? 0.9 : 0.6)
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.checked: line.checked
+                                Accessible.name: line.lineText
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: line.checked
+                                    text: "✓" // not translated: a tick
+                                    color: note.modelData.colourHex
+                                    font.pixelSize: 12
+                                    font.weight: Font.Bold
+                                }
+                                // Taller and wider than drawn, for a finger.
+                                MouseArea {
+                                    id: tickPress
+                                    anchors.centerIn: parent
+                                    width: 36
+                                    height: 36
+                                    onClicked: root.stuck.setLineChecked(note.modelData.id, line.index, !line.checked)
+                                }
+                            }
+                            TextEdit {
+                                id: lineWords
+                                objectName: "stuckLine-" + note.modelData.id + "-" + line.index
+                                cursorDelegate: Component {
+                                    InkCursor { ink: "#1A1A1A" }
+                                }
+                                x: line.item ? 26 : 0
+                                width: parent.width - x
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: line.lineText
+                                // Read, a tap passes through to the note,
+                                // which starts typing on it.
+                                enabled: note.writing
+                                readOnly: !note.writing
+                                color: "#1A1A1A"
+                                opacity: line.checked ? 0.5 : 1
+                                selectionColor: Qt.rgba(0, 0, 0, 0.2)
+                                selectedTextColor: "#1A1A1A"
+                                font.pixelSize: 14
+                                font.weight: line.item ? Font.Medium : Font.Bold
+                                font.strikeout: line.checked
+                                wrapMode: TextEdit.Wrap
+                                textFormat: TextEdit.PlainText
+                                selectByMouse: true
+                                onTextChanged: {
+                                    if (note.writing && activeFocus && text !== line.lineText) {
+                                        root.stuck.setWritingLine(line.index, text);
+                                    }
+                                }
+                                onCursorRectangleChanged: {
+                                    if (note.writing && activeFocus) {
+                                        words.keepInSight(Qt.rect(cursorRectangle.x, line.y + y + cursorRectangle.y,
+                                                                  cursorRectangle.width, cursorRectangle.height));
+                                    }
+                                }
+                                Keys.onEscapePressed: root.stuck.stopWriting()
+                                // The list changes after the key is answered,
+                                // so this line is never taken while it answers.
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                        event.accepted = true;
+                                        Qt.callLater(note.nextBox, line.index);
+                                    } else if (event.key === Qt.Key_Backspace && lineWords.text.length === 0
+                                               && boxRows.count > 1) {
+                                        event.accepted = true;
+                                        Qt.callLater(note.dropBox, line.index);
+                                    }
+                                }
+                                KeysOnTap {
+                                    anchors.fill: parent
+                                    target: lineWords
+                                }
+                                Text {
+                                    visible: line.emptyTitle && lineWords.text.length === 0
+                                    text: i18n("Title")
+                                    color: Qt.rgba(0.1, 0.1, 0.1, 0.4)
+                                    font: lineWords.font
+                                }
+                            }
+                        }
+                    }
+                }
+
                 TextEdit {
                     id: body
                     objectName: "stuckWords-" + note.modelData.id
+                    cursorDelegate: Component {
+                        InkCursor { ink: "#1A1A1A" }
+                    }
+                    visible: !note.boxes
                     width: words.width
                     height: Math.max(implicitHeight, words.height)
                     color: "#1A1A1A"
@@ -504,7 +751,7 @@ Window {
             // which keep a press that starts on them to select.
             TapHandler {
                 onPressedChanged: note.pressedWith(pressed)
-                onTapped: note.tapped()
+                onTapped: eventPoint => note.tappedAt(eventPoint.position)
             }
 
             TapHandler {

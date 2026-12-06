@@ -65,7 +65,7 @@ Search are all built. The idea behind it is in [docs/CONCEPT.md](docs/CONCEPT.md
 | Task | Touch | Keyboard |
 | --- | --- | --- |
 | Capture a note | Hold Gooseberry, then tap New note | None yet |
-| Finish a note | Tap the work around the card | `Esc` |
+| Put the note away | Tap its close button | `Esc` |
 | Open the board | Tap Gooseberry, or hold it and tap All notes | None yet |
 | Set a reminder | Tap Remind | None yet |
 | Bring up a window's notes | Tap the window's notes dot | None yet |

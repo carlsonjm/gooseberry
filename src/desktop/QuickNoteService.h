@@ -71,6 +71,10 @@ public Q_SLOTS:
     // "back", the card has a bar of those words on top, and taking it sends
     // Back and puts the card away. False when there is no such note.
     Q_SCRIPTABLE bool OpenOnCard(const QVariantMap &request);
+    // Added after Notes 1.1, within version 1. What the Capture action does,
+    // asked over the bus of a Gooseberry already running, so nothing is
+    // launched and the desktop shows no application starting.
+    Q_SCRIPTABLE void ToggleCard();
     // Added in version 1, after Notes 1.1. Opens Gooseberry's own card on a
     // new note holding "text" with its reminder set to "remind", an ISO 8601
     // time, and "back" as OpenOnCard takes it. False, and nothing is opened

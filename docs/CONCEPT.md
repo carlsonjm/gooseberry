@@ -26,14 +26,16 @@ Four places, one set of notes.
 
 1. **Capture.** One tap opens a card in the middle of the screen, the size of
    the desktop's search, with the cursor already in it; with the on-screen
-   keys up it keeps above them. It saves as Robin writes. By default the note
-   is stuck to whatever Robin is working on, and kept in the workspace's
-   folder; one tap changes either. All notes opens the board in its own window.
-   Going back to the work puts the card away.
+   keys up it keeps above them. It saves as Robin writes. The note is kept
+   in the workspace's folder and stuck to nothing; one tap changes either,
+   and sticking it to a window is always Robin's own choice. All notes opens the board in its own window.
+   The card stays up while Robin works beside it: reading, selecting and
+   copying in other windows leaves it where it is. Its close button, `Esc`,
+   or New note again while it is in use puts it away.
 2. **Notes on the work.** A window with notes shows a dot in its title bar,
    with a count when there are several. A tap brings them up where Robin left
-   them; another tap puts them away. Going back to the window folds them into
-   a small dot where they stand, and a tap on it opens them, ready to type.
+   them; another tap puts them away. Going back to the window, or to another,
+   leaves them open where they stand, so Robin can read and copy beside them.
 3. **The board.** Every note in one place: Today, Inbox and each folder, the
    windows that have notes, and Tucked away. A held note drops on a folder.
 4. **The planner.** A note with a time goes on the planner, day by day, and
@@ -83,7 +85,9 @@ Four places, one set of notes.
 - **Finding the document again.** A window's identity lasts only while it is
   open, so a card's notes come back by the document's name. A renamed
   document leaves its notes waiting under the old name, on the board and in
-  their folder (`DECISIONS.md`).
+  their folder (`DECISIONS.md`), unless they were up over its window at the
+  time: notes that are up follow their window to whatever it shows next, as
+  a browser's new page.
 - **The dot needs a title bar the desktop draws.** An application that draws
   its own top bar has no dot there; its notes are on the board and, with
   Kadunce, in Spread, and once brought up they fold to their dot on the window

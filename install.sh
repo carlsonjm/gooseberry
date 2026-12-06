@@ -34,4 +34,19 @@ fi
 # desktop tell Gooseberry which window is in front.
 kbuildsycoca6 >/dev/null 2>&1 || true
 
+# A Gooseberry already running in this session keeps the build it started
+# with, so it is restarted on the new one, ready and showing nothing. Notes are
+# kept as they are written, so nothing typed is lost.
+if pgrep -u "$(id -u)" -x gooseberry >/dev/null 2>&1; then
+    pkill -u "$(id -u)" -x gooseberry || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -u "$(id -u)" -x gooseberry >/dev/null 2>&1 || break
+        sleep 0.3
+    done
+    if [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
+        setsid -f gooseberry --background >/dev/null 2>&1 < /dev/null || true
+        echo "Gooseberry restarted on the new build."
+    fi
+fi
+
 echo "Gooseberry installed. Find it in the launcher; it starts by itself from the next login."

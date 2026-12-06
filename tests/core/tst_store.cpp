@@ -175,6 +175,38 @@ private Q_SLOTS:
         QCOMPARE(textOnDisk(), words + QStringLiteral(" now"));
     }
 
+    void aNoteHandedOnBeforeItsFirstLetterIsKeptForTheCard()
+    {
+        // Open as Card on a quick note with nothing written yet: kept now,
+        // and the quick card going away does not trash it under the Card.
+        Capture quick(m_store.get());
+        quick.startNew({});
+        QVERIFY(!quick.kept());
+        const QString id = quick.handOver();
+        QVERIFY(!id.isEmpty());
+        quick.finish();
+        QVERIFY(m_store->note(id));
+
+        // The Card writes on it; left empty, closing it lets the note go.
+        Capture card(m_store.get());
+        QVERIFY(card.open(id));
+        card.takeOverFresh();
+        card.letGo();
+        QVERIFY(!m_store->note(id));
+
+        // Written on in the Card, it stays.
+        Capture again(m_store.get());
+        again.startNew({});
+        const QString kept = again.handOver();
+        again.finish();
+        Capture written(m_store.get());
+        QVERIFY(written.open(kept));
+        written.takeOverFresh();
+        written.setText(QStringLiteral("Vet at 3"));
+        written.letGo();
+        QCOMPARE(m_store->note(kept)->text, QStringLiteral("Vet at 3"));
+    }
+
     void longTypingIsWrittenAsItGoes()
     {
         Capture capture(m_store.get());

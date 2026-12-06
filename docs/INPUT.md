@@ -6,9 +6,9 @@ below is built.
 | Task | Touch | Keyboard |
 | --- | --- | --- |
 | Capture a note | Hold Gooseberry, then tap New note | None yet |
-| Finish a note | Tap the work around the card | `Esc` |
+| Put the note away | Tap its close button | `Esc` |
 | Keep a note in a folder | Tap the folder's name | None yet |
-| Stick a note to a window | Tap the window's name, or Stick to a window | None yet |
+| Stick a note to a window | Tap the pin, or the window's name | None yet |
 | Start a folder | Tap New folder on the board | None yet |
 | Move a note | Hold a note on the board | None yet |
 | Set a reminder | Tap Remind | None yet |
@@ -16,6 +16,7 @@ below is built.
 | Plan the day | Tap a day in the strip | None yet |
 | Open the board | Tap Gooseberry, or hold it and tap All notes | None yet |
 | Open a note | Tap the note on the board | None yet |
+| Open a note as a Card | Tap Open as Card on the card | None yet |
 | Tuck a note away | Tap Tuck away on the note | None yet |
 | Bring a note back | Tap Tucked away on the board, then the note | None yet |
 | Remove a note | Tap the note on the board, then More, then Remove | None yet |
@@ -40,13 +41,17 @@ All notes.
 A desktop's search can host the quick note itself, drawn in its own window and
 kept by Gooseberry (`DESKTOP.md`).
 
-## Finish a note
+## Put the note away
 
 | Input | What happens |
 | --- | --- |
-| Tap the work around the card | The card goes away. The note is already kept; there is nothing to confirm. |
-| Go to another window | The same. |
-| Press `Esc` | The same; with colours, choices or More open on the note, the first `Esc` closes them. On a note opened from Search's Notes, it goes back there. |
+| Tap its close button | The card goes away. The note is already kept; there is nothing to confirm. |
+| Tap New note, or Shuffle's Notes button, while writing in the card | The same. |
+| Press `Esc` | The same; with a list open on the note, the first `Esc` closes it. On a note opened from Search's Notes, it goes back there. |
+| Tap or type in another window | The card stays up, the note as it was, and that window takes the keyboard. Selecting and copying there leave the card alone. |
+| Tap the card | The note takes the keyboard again, ready to type. |
+| Tap New note, or Shuffle's Notes button, while working in another window | The card comes forward, ready to type, on the same note. |
+| In Spread, tap a card | The quick note goes with Spread, kept. |
 
 With the on-screen keys up, the card rises only as far as it must to stay
 above them, then shortens; what does not fit scrolls. It returns as the keys go
@@ -64,23 +69,29 @@ of its text and closed goes to the desktop's trash.
 
 | Input | What happens |
 | --- | --- |
-| Tap the dot beside the note's words | The five colours open out beside it; a tap on one colours the note and puts them away. |
+| Tap the dot beside the note's words | The colour list opens under it: one list, in your order, with a + at the end. A tap on one colours the note and puts the list away. |
+| Tap the + at the end of the colour list | A field of colours opens: every hue across, light at the top to deep at the bottom. Drag the ring and the dot follows as you drag; let go and the note takes the colour. Surprise me picks one anywhere in the field, and a hex typed in the box under it colours the note once it is six digits. Keep it adds the note's colour to the end of the list, for every note. |
+| Tap Edit in the colour list | Drag a colour to move it along the list; × takes any colour out, the five you started with included. New notes take the first colour, or the desktop's accent once none is left. A note already in a colour taken out keeps it. Done ends the arranging. |
+| Tap beside an open list | The list goes away and the cursor goes back to the note; the tap does nothing else. |
 | Tap an offer under the note | What the words asked for is done: a day named sets a reminder at nine that morning (six for tonight), lines begun with "- " become a checklist, a #word keeps the note in that folder, made if new, a full stop or comma after the word left out of its name. The offer goes. |
 | Tap the checklist glyph | The lines become a checklist; again, plain text. |
-| Tap the bell | Remind's quick times come up above the line. Once set, the bell says when, with a cross to take it away. |
+| Tap the bell | Remind's quick times rise from it in a short list. Once set, the bell says when, with a cross to take it away. |
 | Tap ⋯ (More) | Copy all, Pin, Tuck away and Remove, over the note. Shown once the note is kept. Pin to the panel, or to the Actions Panel where Shuffle is installed, keeps the note in sight there, where the panel offers that, unpinning the note pinned before; Unpin, on the pinned note, takes it off. |
 | Tap the grid | All notes: the board opens in Gooseberry's own window and the card goes. |
 | Tap ‹ Notes on top of the card | Shown on a note opened from Search's Notes: the card goes, the note kept, and Search's Notes comes back. `Esc` does the same. |
 
 ## Keep a note in a folder
 
-One line sits under the note, already filled in: the folder the note is kept
-in, then the window it is stuck to, each as quiet words with its glyph. A new note is kept
-in the workspace's folder, or Inbox, and stuck to the window in front.
+One quiet line sits under the note: the folder the note is kept in, with its
+name, then a pin, with the window's name beside it once the note is stuck to
+one. Folder, the pin and Remind each open a short list rising from the button,
+as More does, with the note's choice ticked; the note does not move. A new note is kept
+in the workspace's folder, or Inbox, and stuck to nothing until you choose a
+window; one started from a window's + is stuck to that window.
 
 | Input | What happens |
 | --- | --- |
-| Tap the folder's name | The folders come up above the line: the workspace's own first, then Inbox, then the rest, and a field for a new one. |
+| Tap the folder's name | The folders rise from it in a short list: the workspace's own first, then Inbox, then the rest, the note's own ticked, and New folder to type a name into. A long list scrolls. |
 | Tap a folder | The note is kept there, at once, and the cursor goes back to the note. |
 | Type a name in New folder, then press Enter | The folder is made and the note is kept in it. A name that cannot be a folder's says why. |
 
@@ -88,9 +99,9 @@ in the workspace's folder, or Inbox, and stuck to the window in front.
 
 | Input | What happens |
 | --- | --- |
-| Tap the window's name, or Stick to a window | The open windows come up above the line, the one in front first, and Don't stick to a window. |
+| Tap the pin, or the window's name | The open windows rise from it in a short list, the one in front first, then Not stuck to a window; the note's choice is ticked. |
 | Tap a window | The note is stuck to it, and comes back with it when it opens again. Its folder stays. |
-| Tap Don't stick to a window | The note is stuck to nothing; it stays in its folder. |
+| Tap Not stuck to a window | The note is stuck to nothing; it stays in its folder. |
 
 ## Start a folder
 
@@ -118,10 +129,10 @@ Checklist and Remind sit under the note on the card.
 
 | Input | What happens |
 | --- | --- |
-| Tap Remind | The times it offers come up under it: Later today, two hours on to the hour, while that is before the evening; This evening, 7 PM, until 6 PM; Tomorrow, 9 AM; Next time this opens, for a note written on a window; and Pick a time. |
+| Tap Remind | The times it offers rise from it in a short list: Later today, two hours on to the hour, while that is before the evening; This evening, 7 PM, until 6 PM; Tomorrow, 9 AM; Next time this opens, for a note written on a window; and Pick a time. |
 | Tap one of the times | The note reminds you then and goes on the planner on that day. Remind now says when, and a cross beside it takes the reminder away. |
 | Tap Next time this opens | The note reminds you the next time a window opens on that document. It has no day, so it stays among the ideas. |
-| Tap Pick a time, then the arrows, then Set | Any day, a day at a time, and any time, an hour or a quarter hour at a time, never before now. |
+| Tap Pick a time, step the day, set the time, then the button | The list turns into the time picker, on one line and the same with a mouse as with a finger: the day stepped with ‹ and › (Today, Tomorrow, then the date, never before today); then the hour, the minutes in quarters and, where the clock reads in twelve hours, AM or PM, each a box rolled by the mouse wheel, by the small arrows that show over it under the pointer or once tapped, by a finger swiped up or down on it, by the up and down keys, or by typing its number; quick times under them (9, Noon, 3, 6) for the usual ones; and one button that says what it will do, such as Remind tomorrow at 10:15 AM. A time already gone cannot be set: the button asks for a later one. The arrow at the top goes back to the quick times. |
 | Tap Remind on a note that has one | The times come up again; a new choice replaces the old reminder. |
 
 A reminder is the desktop's own notification, shown once: the note's first
@@ -177,7 +188,16 @@ today again.
 
 | Input | What happens |
 | --- | --- |
-| Tap the note on the board | The note opens on the quick-note card, to read and change. |
+| Tap the note on the board | The note opens on the quick-note card, to read and change. If it is open as a Card, that window comes forward instead. |
+
+## Open a note as a Card
+
+| Input | What happens |
+| --- | --- |
+| Tap Open as Card on the card | Beside Close, on any note: one with nothing written yet is kept for the Card, and let go if the Card closes still empty. The quick card goes and the note opens in a window of its own, named by its first line, which the desktop places as it places any window: beside the work, in a stack, in Spread. It is the same note, with the same controls under it. |
+| Tap Back to quick note | At the Card's top right. The Card closes and the note comes back on the quick card. |
+| Use the Card's top strip | The Card has no title bar: the note's colour runs to its top edge. At the top left, where a title bar's icon would be, the note's colour, which opens the colours. At the top right, in the note's ink: Back to quick note, then Minimize, Full screen (Restore size while full screen) and Close. Drag the rest of the strip, with a mouse or a finger, to move the Card as a title bar moves any window; tap it twice for full screen and back. Its edges resize it. |
+| Close the Card's window | The note is kept; the window goes. Tuck away and Remove, from More, close it too. |
 
 ## Tuck a note away
 
@@ -217,10 +237,12 @@ and open on the window the same way.
 
 | Input | What happens |
 | --- | --- |
-| Tap the window's notes dot | The window's notes come up over it, each where it was last let go there, one never placed at the top-right, the newest on top. They stay up until the dot is tapped again; while they are open they hold the keys, so the next tap or key on the window folds them. |
+| Tap the window's notes dot | The window's notes come up over it, each where it was last let go there, one never placed at the top-right, the newest on top. They stay up until the dot is tapped again. |
 | Tap a note | The cursor is in it, where it stands, and the on-screen keys come up on a touch screen. What is typed is kept as on the quick note, from the first letter. |
+| Tap a box on a checklist note | A checklist shows a box before each item, as the quick note does, not the list's Markdown. The tap ticks the line, which fades and is struck through, or unticks it, kept at once. A tap on the words types on the note as written. |
+| Tap the corner of a note pointed at or typed on | The dark corner at the note's top right opens it as a Card of its own, the same Card as Open as Card on the quick note; typing on the note over the window ends, kept. |
 | Press `Esc` | The typing ends, kept; the notes stay open. |
-| Tap or click the window around the notes, or go to another window | The window takes it. The typing ends, kept, and the notes fold into a small dot where the top note stands, in its colour, with the count when there are several. |
+| Tap or click the window around the notes, or go to another window | The window takes it. The typing ends, kept, and the notes stay open where they stand, so you can select and copy beside them. |
 | Tap the dot on the window | The notes open where they stood, the top note ready to type, with the on-screen keys up on a touch screen. |
 | Tap the dot in the title bar again | The notes go away, the + with them, whether open or folded. |
 

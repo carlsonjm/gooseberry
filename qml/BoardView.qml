@@ -550,7 +550,7 @@ Item {
                                     anchors.centerIn: parent
                                     implicitWidth: 16
                                     implicitHeight: 16
-                                    source: "list-add"
+                                    source: Qt.resolvedUrl("icons/suite/shuffle-add.svg")
                                     color: Kirigami.Theme.highlightedTextColor
                                     isMask: true
                                 }
@@ -694,7 +694,7 @@ Item {
         accent: true
         visible: board.carrying === null
         text: i18n("New note")
-        iconName: "list-add"
+        iconName: Qt.resolvedUrl("icons/suite/shuffle-add.svg")
         enabled: !board.shell.store.readOnly
         onClicked: board.shell.newNoteIn(board.searching ? "inbox" : board.notes.place)
     }

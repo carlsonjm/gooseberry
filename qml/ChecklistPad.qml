@@ -11,7 +11,7 @@ QQC2.ScrollView {
     id: pad
 
     required property QtObject capture
-    readonly property color ink: Kirigami.Theme.textColor
+    property color ink: Kirigami.Theme.textColor
     readonly property var lines: capture.lines
     // The line being written in, and its spelling, for the note to offer
     // what a word there might have been.
@@ -54,6 +54,13 @@ QQC2.ScrollView {
         focusLine(Math.max(0, line - 1), -1);
     }
 
+    // A title asked for on a list that starts with an item: an empty title
+    // line goes on top, with the cursor in it.
+    function addTitle() {
+        capture.addTitleLine();
+        Qt.callLater(pad.focusLine, 0, -1);
+    }
+
     // Into the last line, at its end.
     function focusLast() {
         focusLine(lines.length - 1, -1);
@@ -83,6 +90,28 @@ QQC2.ScrollView {
         width: pad.availableWidth
         topPadding: 12
         bottomPadding: 12
+
+        // A list that starts with an item offers its title above it, faint,
+        // to tap and write in.
+        Item {
+            objectName: "addTitle"
+            visible: pad.lines.length > 0 && pad.lines[0].item === true && !pad.capture.readOnly
+            width: pad.availableWidth
+            height: visible ? 44 : 0
+            Accessible.role: Accessible.Button
+            Accessible.name: i18n("Add a title")
+            Text {
+                x: 20
+                anchors.verticalCenter: parent.verticalCenter
+                text: i18n("Title")
+                color: Qt.alpha(pad.ink, 0.4)
+                font.pixelSize: 20
+                font.weight: Font.Bold
+            }
+            TapHandler {
+                onTapped: pad.addTitle()
+            }
+        }
 
         Repeater {
             id: repeater
@@ -142,6 +171,9 @@ QQC2.ScrollView {
                 TextEdit {
                     id: input
                     objectName: "lineText"
+                    cursorDelegate: Component {
+                        InkCursor { ink: pad.ink }
+                    }
                     x: row.line.item ? 56 : 20
                     y: 7
                     width: parent.width - x - 20
@@ -173,6 +205,13 @@ QQC2.ScrollView {
                         anchors.fill: parent
                         target: input
                     }
+                    // An empty title says what it is for.
+                    Text {
+                        visible: row.index === 0 && !row.line.item && input.text.length === 0
+                        text: i18n("Title")
+                        color: Qt.alpha(pad.ink, 0.4)
+                        font: input.font
+                    }
                     Spelling {
                         id: lineSpelling
                         document: input.textDocument
@@ -186,6 +225,9 @@ QQC2.ScrollView {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             event.accepted = true;
                             Qt.callLater(pad.nextItem, row.index);
+                        } else if (event.key === Qt.Key_Up && row.index === 0 && row.line.item && !pad.capture.readOnly) {
+                            event.accepted = true;
+                            Qt.callLater(pad.addTitle);
                         } else if (event.key === Qt.Key_Backspace && input.text.length === 0 && pad.lines.length > 1) {
                             event.accepted = true;
                             Qt.callLater(pad.dropLine, row.index);

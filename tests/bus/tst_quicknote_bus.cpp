@@ -552,6 +552,18 @@ private Q_SLOTS:
         QVERIFY(!opened.value());
     }
 
+    // After Notes 1.1: ToggleCard is the Capture action over the bus, so a
+    // panel's button needs no launch; it finishes what a search had open.
+    void toggleCardAnswersOverTheBus()
+    {
+        call(QStringLiteral("Start"));
+        const QString drafted = call(QStringLiteral("SetText"), {QStringLiteral("Prune the apple tree")}).value(QStringLiteral("id")).toString();
+        const QDBusMessage reply = m_note->call(QStringLiteral("ToggleCard"));
+        QVERIFY2(reply.type() == QDBusMessage::ReplyMessage, qPrintable(reply.errorMessage()));
+        QVERIFY(!call(QStringLiteral("State")).value(QStringLiteral("open")).toBool());
+        QCOMPARE(readNote(pathOf(drafted)).text, QStringLiteral("Prune the apple tree"));
+    }
+
     // After Notes 1.1: RemindOnCard hands the card a new note with its
     // reminder already set, and refuses what has no words or no time.
     void remindOnCardKeepsTheNoteWithItsReminder()

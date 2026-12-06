@@ -4,6 +4,7 @@
 #include "Capture.h"
 
 #include <QObject>
+#include <QHash>
 #include <QPointer>
 
 class QQmlEngine;
@@ -61,13 +62,16 @@ public:
     void handle(const QStringList &arguments);
 
     Q_INVOKABLE void showCapture();
+    // What the Capture action does: the card on a new note, or, with the
+    // card up, forward again, or away while it is in use.
+    void toggleCard();
     // The card on a new note holding those words, with a way back named
     // back, or none, and a reminder at that time when it is one.
     void showCaptureWith(const QString &text, const QString &back = {}, const QDateTime &remind = {});
     Q_INVOKABLE void showBoard();
     // The board as a window, on the place the note sits in, or on Today.
     void showBoardOn(const QString &noteId);
-    // What is in front now, for a note started from the search.
+    // What a new note starts with: the workspace in front, and no window.
     CaptureContext currentContext() const;
     // The windows open now, the one in front first (WindowContext).
     Q_INVOKABLE QVariantList openWindows() const;
@@ -89,6 +93,22 @@ public:
     // there is no such note.
     bool openNoteWith(const QString &id, const QString &back);
     Q_INVOKABLE void newNoteIn(const QString &placeKey);
+    // The note on the quick card as a Card of its own: an ordinary
+    // Gooseberry window, which the desktop places as it places any window,
+    // and the quick card goes. A note already open as a Card brings that
+    // window forward.
+    Q_INVOKABLE void openAsCard();
+    // A note over a window, from its pop-out corner, as a Card of its own;
+    // any typing on it there ends, kept.
+    Q_INVOKABLE void openStuckAsCard(const QString &id);
+    void openCardOn(const QString &id);
+    // From a Card back to the quick card, on the same note; the Card goes.
+    Q_INVOKABLE void backToQuickNote(QObject *card);
+    // A Card closed, tucked away or removed: what was written is kept and
+    // its window goes.
+    Q_INVOKABLE void cardClosed(QObject *card);
+    // The note a Card shows, or empty for a window that is not one.
+    QString cardNote(QObject *card) const;
 
 Q_SIGNALS:
     // The board's window drew its first frame after being asked for.
@@ -114,6 +134,8 @@ private:
     QQuickWindow *boardWindow();
     QQuickWindow *create(const QString &name);
     void raiseCard();
+    // Lets presses through to the work everywhere but on the card.
+    void pressOnlyOnCard();
 
     NoteStore *m_store;
     QQmlEngine *m_engine;
@@ -123,6 +145,8 @@ private:
     WindowContext *m_context;
     QPointer<QQuickWindow> m_captureWindow;
     QPointer<QQuickWindow> m_boardWindow;
+    // The notes open as Cards, by note id.
+    QHash<QString, QPointer<QQuickWindow>> m_cards;
     SpreadGuest *m_guest;
     Planner *m_planner;
     Reminders *m_reminders;

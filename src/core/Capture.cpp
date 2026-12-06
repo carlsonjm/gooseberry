@@ -52,7 +52,7 @@ void Capture::setWaits(int pauseMs, int longestWaitMs)
 QVariantList Capture::colours() const
 {
     QVariantList list;
-    for (const QString &name : colourNames()) {
+    for (const QString &name : noteColours()) {
         list.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("hex"), colourHex(name)}});
     }
     return list;
@@ -131,12 +131,14 @@ void Capture::startNew(const CaptureContext &context)
     note.workspace = context.workspace;
     note.stuck = !context.window.isEmpty();
     note.folder = m_store->workspaceFolder(context.workspace);
+    note.colour = newNoteColour();
     reset(note, false);
 }
 
 void Capture::startNewIn(const QString &placeKey)
 {
     Note note;
+    note.colour = newNoteColour();
     note.workspace = m_context.workspace;
     note.folder = m_store->workspaceFolder(m_context.workspace);
     const qsizetype colon = placeKey.indexOf(QLatin1Char(':'));
@@ -182,6 +184,30 @@ void Capture::flush()
     if (m_waiting) {
         keep();
     }
+}
+
+QString Capture::handOver()
+{
+    flush();
+    if (readOnly() || kept()) {
+        return m_note.id;
+    }
+    keep();
+    if (!kept()) {
+        // Nothing written yet: kept empty, for the Card to write on.
+        const QString id = m_store->create(m_note);
+        if (id.isEmpty()) {
+            setProblem(m_store->lastError());
+            return {};
+        }
+        m_note = *m_store->note(id);
+        m_keptText = m_note.text;
+        setProblem({});
+        Q_EMIT noteChanged();
+    }
+    // Handed on: the card going away must not trash it under the Card.
+    m_textFromDisk = true;
+    return m_note.id;
 }
 
 void Capture::keep()
@@ -289,6 +315,17 @@ void Capture::setLineChecked(int line, bool checked)
 void Capture::addItemAfter(int line)
 {
     setTextNow(Checklist::withItemAfter(m_note.text, line));
+}
+
+void Capture::addTitleLine()
+{
+    if (readOnly()) {
+        return;
+    }
+    const QString text = Checklist::withTitleLine(m_note.text);
+    if (text != m_note.text) {
+        setTextNow(text);
+    }
 }
 
 void Capture::removeLine(int line)

@@ -71,7 +71,7 @@ The card asks with `beginCompanionGuest(its unique bus name, "/CompanionGuest",
 | --- | --- |
 | `dismissGuest()` | Another guest took the centre: the card closes, the note kept. Nothing is asked back |
 
-A card that closes on its own, by a tap outside, Esc or All notes, calls
+A card that closes on its own, by Esc, its close button, All notes, or a card chosen in Spread, calls
 `endLauncherGuest()` once.
 
 **All notes.** In Spread, over an Active card and without Kadunce alike, All
@@ -168,10 +168,10 @@ dictionary of strings to variants:
 | Method | What it does |
 | --- | --- |
 | `ProtocolVersion() → u` | The version, `1` |
-| `Start() → a{sv}` | Starts a note, stuck to the window in front and kept in the workspace's folder, or resumes the one the last `Start` began and nothing has finished |
+| `Start() → a{sv}` | Starts a note, stuck to nothing and kept in the workspace's folder, or resumes the one the last `Start` began and nothing has finished |
 | `State() → a{sv}` | The note as it is |
 | `SetText(s text) → a{sv}` | Sets the text. Search sends it at each pause, as Gooseberry's card writes; the first text keeps the note |
-| `SetColour(s name) → a{sv}` | One of the five colours; another name is refused |
+| `SetColour(s name) → a{sv}` | One of the five colours, or a colour of the person's own as `#RRGGBB`; anything else is refused |
 | `SetBelongs(s kind, s project) → a{sv}` | Belongs to, for a caller from before folders: `window` sticks the note to its window; `project` keeps it in that folder, made when new, `workspace` in the workspace's folder and `loose` in Inbox, each unsticking it |
 | `SetFolder(s name) → a{sv}` | Keeps the note in that folder, made when new; empty is Inbox. A name that cannot be a folder's is refused |
 | `SetStuck(s window, s app) → a{sv}` | Sticks the note to that window, by its document's name and application, as `windows` gives them; an empty window unsticks it. The folder stays |
@@ -186,6 +186,7 @@ dictionary of strings to variants:
 | `Find(s words, u limit) → av` | The notes with those words in their text, their folder's name or the window they are stuck to, as the board's search finds them, tucked away ones included; no words, or only spaces, gives every note; the most recently changed first, and no more than `limit` (0 for all). Each a dictionary: `id`, `title` (the first words), `excerpt` (the line with the words, when they are not in the title; else empty), `colour`, `colourHex`, `folder`, `folderLabel`, `stuck` (`b`), `window` and `app` (when stuck), `tucked` (`b`), `changed` (ISO 8601), and from 1.1 `remind` (as the note's `remind` key) and `done` (`b`, marked done on the planner). It changes nothing and opens nothing |
 | `OpenNote(s noteId) → b` | Opens that note on Gooseberry's own card, as a tap on the board does; false for a note that is not there |
 | `OpenOnCard(a{sv} request) → b` | Opens Gooseberry's own card on the note `id`, as a tap on the board does, or, with no `id`, on a new note holding `text`. With `back`, the card has a bar on top bearing those words; taking it, or Esc, sends `Back` and puts the card away. False for an `id` that is not there. From 1.1 |
+| `ToggleCard()` | What the Capture action does, on a Gooseberry already running: the card on a new note, or, with the card up, forward again, or away while it is in use. After 1.1 |
 | `RemindOnCard(a{sv} request) → b` | Opens Gooseberry's own card on a new note holding `text`, with its reminder set to `remind`, an ISO 8601 time, and `back` as `OpenOnCard` takes it. The note is kept, and the card's Remind shows the time, where it is changed or taken away. False, with nothing opened or kept, for no words or for anything that is not a time. After 1.1 |
 | `Edit(s noteId) → a{sv}` | Makes that note the open one, for the search to write on as on a note `Start` began, finishing the one open before as `Done` does; a note that is not there is refused. From 1.1 |
 | `SetPinned(b on) → a{sv}` | Pins the open note, or unpins it. One note is pinned at a time: pinning another unpins the first. A note not kept yet is refused. From 1.1 |
@@ -244,6 +245,14 @@ hands the words and the time to Gooseberry's own card in one call. An older
 Gooseberry answers it with an unknown-method error, and the caller hands the
 words to `OpenOnCard` instead, the day still among them, where the note
 offers to remind as it does for any note naming a day.
+
+**The card's button over the bus, added after 1.1, within version 1.** The
+method `ToggleCard() → ()` does what the Capture action does: the card on a
+new note, or, with the card up, forward again, or away while it is in use. A
+search's quick-note button calls it on a Gooseberry already running, so
+nothing is launched and the panel shows no application starting; an older
+Gooseberry answers with an unknown-method error and the caller runs the
+Capture action instead.
 
 **The notes tool, added within version 1.** The methods `Read` and `Create`,
 which an assistant broker calls for its `notes.read` and `notes.create` tools

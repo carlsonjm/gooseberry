@@ -2,7 +2,12 @@
 #include "Note.h"
 
 #include <KLocalizedString>
+#include <QDir>
+#include <QFileInfo>
+#include <QFile>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QStringList>
 
 #include <algorithm>
@@ -371,8 +376,160 @@ QStringList colourNames()
     return names;
 }
 
+namespace {
+
+bool isHex(const QString &name)
+{
+    static const QRegularExpression hex(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    return hex.match(name).hasMatch();
+}
+
+QString ownColoursFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/gooseberry/colours");
+}
+
+} // namespace
+
+bool isColour(const QString &name)
+{
+    return isHex(name) || colourNames().contains(name);
+}
+
+namespace {
+
+QString paletteFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/gooseberry/palette");
+}
+
+QString &accent()
+{
+    static QString value = QStringLiteral("#3DAEE9");
+    return value;
+}
+
+} // namespace
+
+QStringList noteColours()
+{
+    QStringList colours;
+    auto add = [&colours](const QString &raw) {
+        const QString entry = isHex(raw.trimmed()) ? raw.trimmed().toUpper() : raw.trimmed();
+        if (isColour(entry) && !colours.contains(entry)) {
+            colours.append(entry);
+        }
+    };
+    QFile file(paletteFile());
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        for (const QString &line : lines) {
+            add(line);
+        }
+    } else {
+        // Never arranged: the five, then any made before the list was one.
+        for (const QString &name : colourNames()) {
+            add(name);
+        }
+        QFile made(ownColoursFile());
+        if (made.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const QStringList lines = QString::fromUtf8(made.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
+                add(line);
+            }
+        }
+    }
+    while (colours.size() > ColoursKept) {
+        colours.removeLast();
+    }
+    return colours;
+}
+
+void setNoteColours(const QStringList &colours)
+{
+    QStringList kept;
+    for (const QString &raw : colours) {
+        const QString entry = isHex(raw) ? raw.toUpper() : raw;
+        if (isColour(entry) && !kept.contains(entry)) {
+            kept.append(entry);
+        }
+    }
+    while (kept.size() > ColoursKept) {
+        kept.removeLast();
+    }
+    const QString path = paletteFile();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        return;
+    }
+    file.write(kept.join(QLatin1Char('\n')).toUtf8());
+    file.write("\n");
+    file.commit();
+}
+
+void keepOwnColour(const QString &hex)
+{
+    if (!isHex(hex)) {
+        return;
+    }
+    QStringList colours = noteColours();
+    if (!colours.contains(hex.toUpper())) {
+        // A full list gives up its last colour to the new one.
+        if (colours.size() >= ColoursKept) {
+            colours.removeLast();
+        }
+        colours.append(hex.toUpper());
+        setNoteColours(colours);
+    }
+}
+
+void forgetOwnColour(const QString &colour)
+{
+    QStringList colours = noteColours();
+    const QString entry = isHex(colour) ? colour.toUpper() : colour;
+    if (colours.removeAll(entry) > 0) {
+        setNoteColours(colours);
+    }
+}
+
+void moveColour(int from, int to)
+{
+    QStringList colours = noteColours();
+    if (from < 0 || from >= colours.size() || colours.isEmpty()) {
+        return;
+    }
+    to = qBound(0, to, int(colours.size()) - 1);
+    if (from == to) {
+        return;
+    }
+    colours.move(from, to);
+    setNoteColours(colours);
+}
+
+void setAccentColour(const QString &hex)
+{
+    if (isHex(hex)) {
+        accent() = hex.toUpper();
+    }
+}
+
+QString accentColour()
+{
+    return accent();
+}
+
+QString newNoteColour()
+{
+    const QStringList colours = noteColours();
+    return colours.isEmpty() ? accentColour() : colours.constFirst();
+}
+
 QString colourHex(const QString &name)
 {
+    if (isHex(name)) {
+        return name.toUpper();
+    }
     for (const auto &colour : Colours) {
         if (name == QLatin1String(colour.name)) {
             return QString::fromLatin1(colour.hex);

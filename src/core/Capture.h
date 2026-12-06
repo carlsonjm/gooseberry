@@ -50,7 +50,7 @@ class Capture : public QObject
     Q_PROPERTY(QVariantList folders READ folderChoices NOTIFY foldersChanged)
     Q_PROPERTY(QString workspace READ workspace NOTIFY contextChanged)
     Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
-    Q_PROPERTY(QVariantList colours READ colours CONSTANT)
+    Q_PROPERTY(QVariantList colours READ colours NOTIFY noteChanged)
     // The reminder: a time, or the next time the note's window opens.
     Q_PROPERTY(QDateTime remindAt READ remindAt NOTIFY reminderChanged)
     Q_PROPERTY(bool remindOnOpen READ remindOnOpen NOTIFY reminderChanged)
@@ -93,6 +93,13 @@ public:
     // The note colours in the order offered: each a map of name and hex.
     QVariantList colours() const;
     Q_INVOKABLE QString hexFor(const QString &colour) const { return colourHex(colour); }
+    // The person's colour list, for every note: read as the colour list
+    // opens, so a change made in another window is there too.
+    Q_INVOKABLE QStringList noteColours() const { return Gooseberry::noteColours(); }
+    Q_INVOKABLE void moveColour(int from, int to) const { Gooseberry::moveColour(from, to); }
+    Q_INVOKABLE QString accentColour() const { return Gooseberry::accentColour(); }
+    Q_INVOKABLE void keepOwnColour(const QString &hex) const { Gooseberry::keepOwnColour(hex); }
+    Q_INVOKABLE void forgetOwnColour(const QString &colour) const { Gooseberry::forgetOwnColour(colour); }
 
     QDateTime remindAt() const { return m_note.remind; }
     bool remindOnOpen() const { return m_note.remindOnOpen; }
@@ -117,6 +124,8 @@ public:
     Q_INVOKABLE void setLineChecked(int line, bool checked);
     Q_INVOKABLE void addItemAfter(int line);
     Q_INVOKABLE void removeLine(int line);
+    // A checklist that starts with an item gets an empty title line on top.
+    Q_INVOKABLE void addTitleLine();
 
     // A new, empty note, stuck to the window in front when there is one and
     // kept in the workspace's folder, or Inbox. Nothing is kept until it has
@@ -149,6 +158,20 @@ public:
     // Writes typing still waiting for a pause. Nothing happens when there is
     // none.
     Q_INVOKABLE void flush();
+    // Keeps the note now, even before its first letter, and hands it on to
+    // be written elsewhere, as a Card does: an empty note handed on is not
+    // left to the trash here. Returns its id, or nothing when it cannot be
+    // kept.
+    QString handOver();
+    // Lets a note go that was handed on empty: if it is still empty when
+    // let go, it goes to the trash as a note left empty does.
+    void takeOverFresh() { m_textFromDisk = false; }
+    // What a closed Card does: keeps what waits and drops a note left empty.
+    void letGo()
+    {
+        flush();
+        leaveEmpty();
+    }
     bool waiting() const { return m_waiting; }
 
 Q_SIGNALS:

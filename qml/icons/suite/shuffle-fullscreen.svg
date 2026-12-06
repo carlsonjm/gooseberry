@@ -1,0 +1,4 @@
+<!-- Suite window set: Full screen; the suite's own drawing, not Lucide. -->
+<svg color="#F8F8FF" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <path d="M4.5 10V4.5H10M19.5 14v5.5H14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

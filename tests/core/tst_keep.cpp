@@ -198,6 +198,41 @@ private Q_SLOTS:
         QCOMPARE(board.count(), 1);
         QCOMPARE(board.index(0).data(PlaceNotes::TitleRole).toString(), Words);
     }
+
+    // The colour list is one list for every note: the five to start with,
+    // then colours made, each added once at the end; any may be moved or
+    // removed, and a new note takes the first, or the accent when none is
+    // left.
+    void colourListKept()
+    {
+        QCOMPARE(noteColours(), colourNames());
+        QCOMPARE(newNoteColour(), QStringLiteral("butter"));
+        keepOwnColour(QStringLiteral("#8fc3f0"));
+        keepOwnColour(QStringLiteral("#8FC3F0"));
+        keepOwnColour(QStringLiteral("lake"));
+        QCOMPARE(noteColours().size(), 6);
+        QCOMPARE(noteColours().constLast(), QStringLiteral("#8FC3F0"));
+        moveColour(5, 0);
+        QCOMPARE(noteColours().constFirst(), QStringLiteral("#8FC3F0"));
+        QCOMPARE(newNoteColour(), QStringLiteral("#8FC3F0"));
+        forgetOwnColour(QStringLiteral("butter"));
+        QVERIFY(!noteColours().contains(QStringLiteral("butter")));
+        QCOMPARE(noteColours().size(), 5);
+        // Full, a new colour takes the last one's place.
+        for (int i = 0; i < ColoursKept; ++i) {
+            keepOwnColour(QStringLiteral("#1111%1").arg(i, 2, 10, QLatin1Char('0')));
+        }
+        QCOMPARE(noteColours().size(), ColoursKept);
+        QCOMPARE(noteColours().constFirst(), QStringLiteral("#8FC3F0"));
+        QCOMPARE(noteColours().constLast(), QStringLiteral("#111111"));
+        // Emptied, a new note takes the desktop's accent.
+        setNoteColours({});
+        QVERIFY(noteColours().isEmpty());
+        setAccentColour(QStringLiteral("#3daee9"));
+        QCOMPARE(newNoteColour(), QStringLiteral("#3DAEE9"));
+        // Back to the five, for the tests after.
+        setNoteColours(colourNames());
+    }
 };
 
 int main(int argc, char *argv[])
