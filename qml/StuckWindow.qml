@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtQuick.Window
+import org.kde.kirigami as Kirigami
 
 // A window's stuck notes, shown over it after a tap on the dot in its title
 // bar. The surface lies exactly over the window and follows it; each note
@@ -166,6 +167,47 @@ Window {
             readonly property bool writing: root.writingId !== "" && root.writingId === modelData.id
             // A checklist shows its boxes to tick until it is typed on.
             readonly property bool boxes: modelData.checklist === true && !writing
+            // Under the pointer, for the pop-out corner to show.
+            readonly property bool pointed: noteHover.hovered
+
+            HoverHandler {
+                id: noteHover
+            }
+
+            // The pop-out corner, while the note is pointed at or typed on:
+            // the note opens as a Card of its own, as Open as Card does on
+            // the quick note.
+            Rectangle {
+                objectName: "stuckPopOut-" + note.modelData.id
+                visible: (note.pointed || note.writing) && !note.resizing && root.shell.openStuckAsCard !== undefined
+                z: 3
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: 6
+                anchors.topMargin: 6
+                width: 28
+                height: 28
+                radius: 14
+                color: popPress.pressed ? "#3A3A3A" : "#1A1A1A"
+                Accessible.role: Accessible.Button
+                Accessible.name: i18n("Open as Card")
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: Qt.resolvedUrl("icons/lucide/app-window.svg")
+                    color: "#FFFFFF"
+                    isMask: true
+                }
+                // Taller and wider than drawn, for a finger.
+                MouseArea {
+                    id: popPress
+                    anchors.centerIn: parent
+                    width: 44
+                    height: 44
+                    onClicked: root.shell.openStuckAsCard(note.modelData.id)
+                }
+            }
             readonly property real wordsHeight: boxes ? boxList.implicitHeight : body.implicitHeight
             // Resized by its corner, a note keeps that size; otherwise it is
             // as wide as every note and as tall as its words.

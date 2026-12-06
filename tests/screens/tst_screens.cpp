@@ -281,6 +281,19 @@ private:
     QObject *m_stuck;
 };
 
+// The shell as it opens a note over a window as a Card.
+class FakeCardShell : public FakeStuckShell
+{
+    Q_OBJECT
+
+public:
+    using FakeStuckShell::FakeStuckShell;
+    QStringList cards;
+
+public Q_SLOTS:
+    void openStuckAsCard(const QString &id) { cards.append(id); }
+};
+
 namespace {
 
 // Every item drawn under root, including those a list made, as a person sees them.
@@ -607,6 +620,31 @@ private Q_SLOTS:
         tap(window, itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2")));
         QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:false"));
         QVERIFY(stuck.written.isEmpty());
+    }
+
+    // The pop-out corner shows on a note pointed at, and opens it as a Card.
+    void stuckNotePopsOut()
+    {
+        FakeStuck stuck;
+        FakeCardShell shell(&stuck);
+        QQmlComponent component(m_view->engine(), QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("StuckWindow"));
+        std::unique_ptr<QQuickWindow> surface(qobject_cast<QQuickWindow *>(
+            component.createWithInitialProperties({{QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)}})));
+        QVERIFY2(surface, qPrintable(component.errorString()));
+        surface->resize(800, 600);
+        surface->setVisible(true);
+        QVERIFY(QTest::qWaitForWindowExposed(surface.get()));
+        QQuickWindow *window = surface.get();
+        QQuickItem *stuckNote = itemNamed(window->contentItem(), QStringLiteral("stuck-n1"));
+        QQuickItem *corner = itemNamed(window->contentItem(), QStringLiteral("stuckPopOut-n1"));
+        QVERIFY(stuckNote && corner);
+        QVERIFY(!corner->isVisible());
+        QTest::mouseMove(window, stuckNote->mapToScene(QPointF(stuckNote->width() / 2, stuckNote->height() / 2)).toPoint());
+        QTRY_VERIFY(corner->isVisible());
+        QVERIFY(corner->mapToItem(stuckNote, QPointF()).x() > stuckNote->width() - 40);
+        picture(window, QStringLiteral("stuck-pop-out"));
+        tap(window, corner);
+        QCOMPARE(shell.cards, QStringList{QStringLiteral("n1")});
     }
 
     // A stuck note's words are selected where the note stands and copied,

@@ -98,6 +98,9 @@ public:
     // and the quick card goes. A note already open as a Card brings that
     // window forward.
     Q_INVOKABLE void openAsCard();
+    // A note over a window, from its pop-out corner, as a Card of its own;
+    // any typing on it there ends, kept.
+    Q_INVOKABLE void openStuckAsCard(const QString &id);
     void openCardOn(const QString &id);
     // From a Card back to the quick card, on the same note; the Card goes.
     Q_INVOKABLE void backToQuickNote(QObject *card);

@@ -239,6 +239,7 @@ and open on the window the same way.
 | Tap the window's notes dot | The window's notes come up over it, each where it was last let go there, one never placed at the top-right, the newest on top. They stay up until the dot is tapped again. |
 | Tap a note | The cursor is in it, where it stands, and the on-screen keys come up on a touch screen. What is typed is kept as on the quick note, from the first letter. |
 | Tap a box on a checklist note | A checklist shows a box before each item, as the quick note does, not the list's Markdown. The tap ticks the line, which fades and is struck through, or unticks it, kept at once. A tap on the words types on the note as written. |
+| Tap the corner of a note pointed at or typed on | The dark corner at the note's top right opens it as a Card of its own, the same Card as Open as Card on the quick note; typing on the note over the window ends, kept. |
 | Press `Esc` | The typing ends, kept; the notes stay open. |
 | Tap or click the window around the notes, or go to another window | The window takes it. The typing ends, kept, and the notes stay open where they stand, so you can select and copy beside them. |
 | Tap the dot on the window | The notes open where they stood, the top note ready to type, with the on-screen keys up on a touch screen. |

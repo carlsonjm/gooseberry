@@ -474,6 +474,13 @@ void Shell::openAsCard()
     openCardOn(id);
 }
 
+void Shell::openStuckAsCard(const QString &id)
+{
+    qCInfo(DESKTOP) << "a note over a window opened as a Card";
+    m_stuck->stopWriting();
+    openCardOn(id);
+}
+
 void Shell::openCardOn(const QString &id)
 {
     QPointer<QQuickWindow> window = m_cards.value(id);
