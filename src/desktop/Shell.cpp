@@ -465,13 +465,23 @@ bool Shell::openNoteWith(const QString &id, const QString &back)
 
 void Shell::openAsCard()
 {
-    const QString id = m_capture->noteId();
+    // Any note pops out, written on or not yet: one not yet kept is kept
+    // now, so nothing has to be stuck or typed first.
+    const bool fresh = !m_capture->kept();
+    const QString id = m_capture->handOver();
     if (id.isEmpty()) {
         return;
     }
     qCInfo(DESKTOP) << "quick note opened as a Card: the card goes away";
     m_capture->finish();
     openCardOn(id);
+    if (fresh) {
+        if (QQuickWindow *card = m_cards.value(id)) {
+            if (auto *capture = card->property("capture").value<Capture *>()) {
+                capture->takeOverFresh();
+            }
+        }
+    }
 }
 
 void Shell::openStuckAsCard(const QString &id)
@@ -533,7 +543,7 @@ void Shell::cardClosed(QObject *card)
     QPointer<QQuickWindow> window = m_cards.take(id);
     m_stuck->setOpenAsCards(m_cards.keys());
     if (auto *capture = window->property("capture").value<Capture *>()) {
-        capture->flush();
+        capture->letGo();
     }
     window->hide();
     window->deleteLater();
@@ -547,6 +557,12 @@ void Shell::backToQuickNote(QObject *card)
     }
     qCInfo(DESKTOP) << "Card back to the quick note";
     cardClosed(card);
+    if (!m_store->note(id)) {
+        // A note popped out before its first letter and left empty: back on
+        // the quick card as a new note, the empty one let go.
+        newNoteIn({});
+        return;
+    }
     openNoteWith(id, {});
 }
 

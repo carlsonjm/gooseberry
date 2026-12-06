@@ -437,7 +437,7 @@ where it chooses and which would lose the card's look.
 
 ## A note opens as a Card of its own
 
-Open as Card, beside the quick card's Close once the note is kept, opens the
+Open as Card, beside the quick card's Close on any note, opens the
 same note in an ordinary Gooseberry window, named by its first line, and puts
 the quick card away. Being an ordinary window, it is placed, stacked and shown
 in Spread as any application is, by the window manager; Gooseberry asks

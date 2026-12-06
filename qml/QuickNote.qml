@@ -660,7 +660,7 @@ Item {
 
                     IconButton {
                         objectName: "openAsCard"
-                        visible: quick.closable && !quick.asCard && quick.capture.kept
+                        visible: quick.closable && !quick.asCard
                         glyph: "shuffle-pop-out"
                         text: i18n("Open as Card")
                         tip: i18n("Open as Card: the note in a window of its own, beside your apps")

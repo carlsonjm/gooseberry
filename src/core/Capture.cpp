@@ -186,6 +186,30 @@ void Capture::flush()
     }
 }
 
+QString Capture::handOver()
+{
+    flush();
+    if (readOnly() || kept()) {
+        return m_note.id;
+    }
+    keep();
+    if (!kept()) {
+        // Nothing written yet: kept empty, for the Card to write on.
+        const QString id = m_store->create(m_note);
+        if (id.isEmpty()) {
+            setProblem(m_store->lastError());
+            return {};
+        }
+        m_note = *m_store->note(id);
+        m_keptText = m_note.text;
+        setProblem({});
+        Q_EMIT noteChanged();
+    }
+    // Handed on: the card going away must not trash it under the Card.
+    m_textFromDisk = true;
+    return m_note.id;
+}
+
 void Capture::keep()
 {
     // Whatever is written now includes any typing that was waiting.

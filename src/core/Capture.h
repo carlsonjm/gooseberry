@@ -158,6 +158,20 @@ public:
     // Writes typing still waiting for a pause. Nothing happens when there is
     // none.
     Q_INVOKABLE void flush();
+    // Keeps the note now, even before its first letter, and hands it on to
+    // be written elsewhere, as a Card does: an empty note handed on is not
+    // left to the trash here. Returns its id, or nothing when it cannot be
+    // kept.
+    QString handOver();
+    // Lets a note go that was handed on empty: if it is still empty when
+    // let go, it goes to the trash as a note left empty does.
+    void takeOverFresh() { m_textFromDisk = false; }
+    // What a closed Card does: keeps what waits and drops a note left empty.
+    void letGo()
+    {
+        flush();
+        leaveEmpty();
+    }
     bool waiting() const { return m_waiting; }
 
 Q_SIGNALS:

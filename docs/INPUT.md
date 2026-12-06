@@ -194,7 +194,7 @@ today again.
 
 | Input | What happens |
 | --- | --- |
-| Tap Open as Card on the card | Beside Close, once the note is kept. The quick card goes and the note opens in a window of its own, named by its first line, which the desktop places as it places any window: beside the work, in a stack, in Spread. It is the same note, with the same controls under it. |
+| Tap Open as Card on the card | Beside Close, on any note: one with nothing written yet is kept for the Card, and let go if the Card closes still empty. The quick card goes and the note opens in a window of its own, named by its first line, which the desktop places as it places any window: beside the work, in a stack, in Spread. It is the same note, with the same controls under it. |
 | Tap Back to quick note | At the Card's top right. The Card closes and the note comes back on the quick card. |
 | Use the Card's top strip | The Card has no title bar: the note's colour runs to its top edge. At the top left, where a title bar's icon would be, the note's colour, which opens the colours. At the top right, in the note's ink: Back to quick note, then Minimize, Full screen (Restore size while full screen) and Close. Drag the rest of the strip, with a mouse or a finger, to move the Card as a title bar moves any window; tap it twice for full screen and back. Its edges resize it. |
 | Close the Card's window | The note is kept; the window goes. Tuck away and Remove, from More, close it too. |

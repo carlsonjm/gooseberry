@@ -1752,9 +1752,8 @@ private Q_SLOTS:
         QCOMPARE(shell.boards, 1);
         QCOMPARE(card->width(), 840.0);
 
-        // Open as Card stands beside Close once the note is kept, and asks
-        // for the Card.
-        m_capture->flush();
+        // Open as Card stands beside Close on any note, written on or not,
+        // and asks for the Card.
         QQuickItem *asCard = itemNamed(card, QStringLiteral("openAsCard"));
         QTRY_VERIFY(asCard->isVisible());
         QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
