@@ -10,13 +10,14 @@ import QtQuick.Window
 // where it stands, never in a popup, and its words can be selected and
 // copied there. The notes stay up until Robin taps the dot again; a press
 // anywhere else reaches the window underneath, as if the notes were not
-// there, ends the typing and folds the notes into a small dot where the top
-// one stands. A tap on that dot opens them again, the top note ready to type.
+// there and ends the typing, and the notes stay open beside the work. Folded
+// into a small dot where the top one stands, a tap on that dot opens them
+// again, the top note ready to type.
 Window {
     id: root
 
     required property QtObject shell
-    readonly property QtObject stuck: shell.stuck
+    readonly property QtObject stuck: shell ? shell.stuck : null
     readonly property var notes: stuck ? stuck.shownNotes : []
     // The note typed on where it stands, and where its cursor was, so a note
     // made anew under the words, as when it is moved, keeps its place.

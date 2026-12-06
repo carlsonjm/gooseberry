@@ -5,6 +5,7 @@
 
 #include <QDBusContext>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -147,6 +148,8 @@ private:
     // Asks the desktop for the keys while the notes are open or a note on
     // them wants them, once the surface has drawn; otherwise gives them back.
     void applyKeys();
+    // Notes up over a window whose title changed are stuck to its new one.
+    void followRenamedWindows();
     // The notes are drawn over the window with that key from now; open notes
     // left over another window stay open there.
     void drawOver(const QString &key);
@@ -164,6 +167,9 @@ private:
     // The windows whose notes are up, until Robin puts them away, and those
     // of them whose notes are folded into a dot.
     QSet<QString> m_shownKeys;
+    // What each window whose notes are up showed when last seen, so its notes
+    // can follow it to a new page or document.
+    QHash<QString, QString> m_shownDocuments;
     QSet<QString> m_foldedKeys;
     bool m_folded = false;
     // The one window they are drawn over now: the one in front, or the last

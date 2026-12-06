@@ -133,6 +133,7 @@ QVariantList StuckNotes::currentShownNotes() const
 void StuckNotes::refresh()
 {
     m_windows = m_context->windows();
+    followRenamedWindows();
     // A window that closed, or whose last note came off, has nothing up.
     QSet<QString> open;
     QString active;
@@ -147,7 +148,8 @@ void StuckNotes::refresh()
     const QSet<QString> before = m_shownKeys;
     m_shownKeys.intersect(open);
     for (const QString &gone : before - m_shownKeys) {
-        qCInfo(DESKTOP) << "stuck notes put away: their window closed or was renamed:" << gone;
+        qCInfo(DESKTOP) << "stuck notes put away: their window closed, or its notes came off:" << gone;
+        m_shownDocuments.remove(gone);
     }
     m_foldedKeys.intersect(m_shownKeys);
     // The notes are drawn over the window in front when it has them up; a
@@ -393,12 +395,48 @@ void StuckNotes::prepareSurface()
     }
 }
 
+void StuckNotes::followRenamedWindows()
+{
+    // Notes that are up follow their window itself, not its title: a browser
+    // names its window after each page, and a page opened while the notes are
+    // up is the same work going on. The notes the window had are stuck to
+    // what it shows now, so they stay up, and come back with it there.
+    for (const OpenWindow &window : std::as_const(m_windows)) {
+        const QString key = window.key();
+        if (!m_shownKeys.contains(key) || window.ids.isEmpty() || window.window.isEmpty()) {
+            continue;
+        }
+        const auto was = m_shownDocuments.constFind(key);
+        if (was == m_shownDocuments.constEnd() || *was == window.window) {
+            m_shownDocuments.insert(key, window.window);
+            continue;
+        }
+        OpenWindow before = window;
+        before.window = *was;
+        const QList<Note> notes = StuckWindows::notesOn(before, m_store->notes());
+        if (m_store->readOnly()) {
+            continue;
+        }
+        for (Note note : notes) {
+            if (note.newerFormat()) {
+                continue;
+            }
+            note.window = window.window;
+            // Which window a note is on is not a change to its words.
+            m_store->save(note, NoteStore::Touch::Kept);
+        }
+        qCInfo(DESKTOP) << "stuck notes follow their window from" << *was << "to" << window.window << ":" << notes.size();
+        m_shownDocuments.insert(key, window.window);
+    }
+}
+
 void StuckNotes::setShown(const OpenWindow &window, bool shown)
 {
     // Brought up or put away, they are open the next time they are up.
     m_foldedKeys.remove(window.key());
     if (shown) {
         m_shownKeys.insert(window.key());
+        m_shownDocuments.insert(window.key(), window.window);
         // Brought up from a title bar or Spread: drawn over that window now,
         // even before the desktop says it is in front.
         drawOver(window.key());
@@ -410,6 +448,7 @@ void StuckNotes::setShown(const OpenWindow &window, bool shown)
         }
     } else {
         m_shownKeys.remove(window.key());
+        m_shownDocuments.remove(window.key());
     }
     qCInfo(DESKTOP) << "stuck notes" << (shown ? "up on" : "put away from") << window.caption;
     refresh();
@@ -506,6 +545,7 @@ void StuckNotes::Hide()
     }
     qCInfo(DESKTOP) << "stuck notes all put away, as asked";
     m_shownKeys.clear();
+    m_shownDocuments.clear();
     m_foldedKeys.clear();
     refresh();
 }
