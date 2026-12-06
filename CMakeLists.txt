@@ -92,6 +92,8 @@ qt_add_qml_module(gooseberry-screens
         qml/icons/lucide/pin-off.svg
         qml/icons/lucide/plus.svg
         qml/icons/lucide/rotate-ccw.svg
+        qml/icons/lucide/chevron-up.svg
+        qml/icons/lucide/chevron-down.svg
 )
 target_include_directories(gooseberry-screens PUBLIC src/screens)
 # Spelling, as the desktop's own spell checker sees it.

@@ -1047,7 +1047,7 @@ Item {
         id: remindSheet
         objectName: "reminderChoices"
         visible: quick.choosingReminder
-        width: quick.pickingTime ? 360 : 280
+        width: quick.pickingTime ? 320 : 280
         color: quick.surface
         onWidthChanged: if (visible) quick.placeSheet(remindSheet, remindButton, true)
 

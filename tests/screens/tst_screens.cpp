@@ -1375,8 +1375,9 @@ private Q_SLOTS:
         QTRY_VERIFY(!named(QStringLiteral("offers"))->isVisible());
     }
 
-    // Pick a time: a day tapped in the row, the wheels turned to a quarter
-    // past ten in the morning, and the one button, which says what it will
+    // Pick a time: the day stepped to tomorrow, a quick time, the hour
+    // stepped by its arrow and the minutes typed, then the boxes set to a
+    // quarter past ten in the morning, and the one button, which says what it will
     // do. The arrow goes back to the quick times; a time gone cannot be set.
     void pickATime()
     {
@@ -1395,8 +1396,34 @@ private Q_SLOTS:
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
         QTRY_VERIFY(picker->isVisible());
 
-        tap(m_view.get(), named(QStringLiteral("day-1")));
+        // Tomorrow, stepped to from today with the day's arrows.
+        QQuickItem *dayBack = named(QStringLiteral("pickDayBack"));
+        while (dayBack->isEnabled()) {
+            tap(m_view.get(), dayBack);
+        }
+        QCOMPARE(picker->property("dayOffset").toInt(), 0);
+        tap(m_view.get(), named(QStringLiteral("pickDayNext")));
+        QCOMPARE(picker->property("dayOffset").toInt(), 1);
         const bool twelve = picker->property("twelve").toBool();
+
+        // A quick time, then the boxes stepped by their arrows and the wheel.
+        tap(m_view.get(), named(QStringLiteral("quick-9")));
+        QCOMPARE(named(QStringLiteral("hours"))->property("currentIndex").toInt(), twelve ? 8 : 9);
+        QQuickItem *hourBox = named(QStringLiteral("hours"));
+        tap(m_view.get(), hourBox);
+        QTRY_VERIFY(named(QStringLiteral("hours-up"))->isVisible());
+        tap(m_view.get(), named(QStringLiteral("hours-up")));
+        QCOMPARE(hourBox->property("currentIndex").toInt(), twelve ? 9 : 10);
+        QVERIFY(hourBox->hasActiveFocus());
+        // Typed: 4 then 5 on the minutes chooses 45; Down steps back to 30.
+        QQuickItem *minuteBox = named(QStringLiteral("minutes"));
+        minuteBox->forceActiveFocus();
+        QTest::keyClick(m_view.get(), Qt::Key_4);
+        QTest::keyClick(m_view.get(), Qt::Key_5);
+        QCOMPARE(minuteBox->property("currentIndex").toInt(), 3);
+        QTest::keyClick(m_view.get(), Qt::Key_Down);
+        QCOMPARE(minuteBox->property("currentIndex").toInt(), 2);
+        picture(m_view.get(), QStringLiteral("note-pick-time"));
         named(QStringLiteral("hours"))->setProperty("currentIndex", twelve ? 9 : 10);
         named(QStringLiteral("minutes"))->setProperty("currentIndex", 1);
         if (twelve) {
@@ -1414,7 +1441,9 @@ private Q_SLOTS:
         tap(m_view.get(), named(QStringLiteral("remind")));
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
         QTRY_VERIFY(picker->isVisible());
-        tap(m_view.get(), named(QStringLiteral("day-0")));
+        while (named(QStringLiteral("pickDayBack"))->isEnabled()) {
+            tap(m_view.get(), named(QStringLiteral("pickDayBack")));
+        }
         const QDateTime gone = QDateTime::currentDateTime().addSecs(-3600);
         if (gone.date() == QDate::currentDate()) {
             const int hour = gone.time().hour();

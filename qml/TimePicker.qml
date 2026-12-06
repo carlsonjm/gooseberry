@@ -4,10 +4,12 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Pick a time: a row of days to tap, today first, then wheels to flick for
-// the hour, the minutes in quarters and, where the desktop's clock reads in
-// twelve hours, AM or PM; one button says what it will do and does it. A time
-// already gone cannot be set.
+// Pick a time, on one line, the same with a mouse as with a finger: the day
+// stepped with ‹ and ›, then the hour, the minutes in quarters and, where the
+// desktop's clock reads in twelve hours, AM or PM, each a box rolled by the
+// mouse wheel, by its small arrows, by a finger swiped up or down on it, or
+// by typing; quick times under them for the usual ones. One button says what
+// it will do and does it. A time already gone cannot be set.
 ColumnLayout {
     id: picker
 
@@ -15,17 +17,9 @@ ColumnLayout {
     // Where the desktop's short time reads in twelve hours.
     readonly property string timeFormat: Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]ss/, "")
     readonly property bool twelve: /a/i.test(timeFormat.replace(/'[^']*'/g, ""))
-    // The days offered: today and the thirteen after it.
-    readonly property var days: {
-        const list = [];
-        const day = new Date();
-        day.setHours(0, 0, 0, 0);
-        for (let i = 0; i < 14; ++i) {
-            list.push(new Date(day.getTime()));
-            day.setDate(day.getDate() + 1);
-        }
-        return list;
-    }
+    // How far ahead a day can be stepped: a year.
+    readonly property int lastDay: 365
+    readonly property int dayOffset: daysFromToday(chosen)
     readonly property bool later: chosen > new Date()
     // Set while the wheels are turned to the chosen time, not by a finger.
     property bool syncing: false
@@ -41,7 +35,6 @@ ColumnLayout {
         start.setHours(start.getHours() + 1, 0, 0, 0);
         chosen = start;
         syncWheels();
-        dayRow.positionViewAtBeginning();
     }
 
     function daysFromToday(day) {
@@ -52,11 +45,15 @@ ColumnLayout {
         return Math.round((that - today) / 86400000);
     }
 
-    function chipWords(day) {
+    // The day in words: Today or Tomorrow, then the date.
+    function dayName(day) {
         const days = daysFromToday(day);
         if (days === 0) return i18n("Today");
         if (days === 1) return i18n("Tomorrow");
-        return Qt.locale().toString(day, "ddd d");
+        return Qt.locale().toString(day, "dddd");
+    }
+    function dayDate(day) {
+        return Qt.locale().toString(day, daysFromToday(day) < 2 ? "ddd d MMM" : "d MMM");
     }
 
     // What Set will do, in words.
@@ -70,10 +67,22 @@ ColumnLayout {
         return i18nc("a reminder's button: the day, then the time", "Remind %1 at %2", day, time);
     }
 
-    function chooseDay(day) {
-        const next = new Date(day.getTime());
+    // A day earlier or later, never before today.
+    function stepDay(by) {
+        const offset = Math.max(0, Math.min(lastDay, dayOffset + by));
+        const next = new Date();
+        next.setHours(0, 0, 0, 0);
+        next.setDate(next.getDate() + offset);
         next.setHours(chosen.getHours(), chosen.getMinutes(), 0, 0);
         chosen = next;
+    }
+
+    // A quick time on the chosen day.
+    function chooseHour(hour) {
+        const next = new Date(chosen.getTime());
+        next.setHours(hour, 0, 0, 0);
+        chosen = next;
+        syncWheels();
     }
 
     // The time the wheels stand on, on the chosen day.
@@ -126,120 +135,273 @@ ColumnLayout {
         }
     }
 
-    // The days, today first; a sideways swipe shows the rest of the
-    // fortnight.
-    ListView {
-        id: dayRow
-        objectName: "pickDays"
+
+    // The day, a step at a time.
+    Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 44
-        orientation: ListView.Horizontal
-        spacing: 6
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: picker.days
-        delegate: QQC2.AbstractButton {
-            id: chip
-            required property var modelData
-            required property int index
-            readonly property bool chosen: picker.daysFromToday(picker.chosen) === index
-            objectName: "day-" + index
-            height: 44
-            implicitWidth: chipWords.implicitWidth + 28
-            focusPolicy: Qt.NoFocus
-            Accessible.role: Accessible.RadioButton
-            Accessible.checked: chosen
-            Accessible.name: chipWords.text
-            onClicked: picker.chooseDay(modelData)
-            background: Item {
-                Rectangle {
+        implicitHeight: 40
+        radius: 20
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
+        RowLayout {
+            anchors.fill: parent
+            spacing: 0
+            Step {
+                objectName: "pickDayBack"
+                glyph: "‹" // not translated: an arrow
+                enabled: picker.dayOffset > 0
+                Accessible.name: i18n("A day earlier")
+                onClicked: picker.stepDay(-1)
+            }
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: 40
+                Row {
+                    objectName: "pickDay"
                     anchors.centerIn: parent
-                    width: parent.width
-                    height: 36
-                    radius: 18
-                    color: chip.chosen ? "#F8F8FF" : Qt.alpha(Kirigami.Theme.textColor, chip.down ? 0.16 : 0.07)
+                    spacing: 6
+                    QQC2.Label {
+                        text: picker.dayName(picker.chosen)
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    QQC2.Label {
+                        text: "· " + picker.dayDate(picker.chosen) // not translated: a separator
+                        font.pixelSize: 15
+                        opacity: 0.6
+                    }
                 }
             }
-            contentItem: QQC2.Label {
-                id: chipWords
-                text: picker.chipWords(chip.modelData)
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.pixelSize: 14
-                font.weight: chip.chosen ? Font.DemiBold : Font.Normal
-                color: chip.chosen ? "#171C28" : Kirigami.Theme.textColor
+            Step {
+                objectName: "pickDayNext"
+                glyph: "›" // not translated: an arrow
+                enabled: picker.dayOffset < picker.lastDay
+                Accessible.name: i18n("A day later")
+                onClicked: picker.stepDay(1)
             }
         }
     }
 
-    // A wheel's row: largest and clearest on the band, fainter away from it.
-    component Wheel: QQC2.Tumbler {
-        id: wheel
-        implicitWidth: 70
-        implicitHeight: 200
-        visibleItemCount: 5
+    // A round step button, 40 high, for the day's arrows.
+    component Step: QQC2.AbstractButton {
+        id: step
+        property string glyph
+        implicitWidth: 40
+        implicitHeight: 40
         focusPolicy: Qt.NoFocus
-        background: null
-        delegate: QQC2.Label {
-            required property var modelData
-            readonly property real away: Math.min(2, Math.abs(QQC2.Tumbler.displacement))
-            text: modelData
+        background: Rectangle {
+            radius: 20
+            color: Qt.alpha(Kirigami.Theme.textColor, step.down ? 0.16 : step.hovered ? 0.1 : 0)
+        }
+        contentItem: QQC2.Label {
+            text: step.glyph
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            font.pixelSize: 26 - 5 * away
-            font.weight: away < 0.5 ? Font.Bold : Font.Medium
-            font.features: ({ "tnum": 1 })
-            opacity: 1 - 0.41 * away
+            font.pixelSize: 22
+            opacity: step.enabled ? 1 : 0.3
         }
     }
 
-    Item {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 200
+    // One part of the time in a box. The mouse wheel rolls it; under the
+    // pointer, or once tapped, small arrows above and below step it; a finger
+    // swiped up or down rolls it a step every 24 pixels; the up and down keys
+    // step it; typed digits or letters choose the first entry they begin.
+    component Segment: Rectangle {
+        id: segment
+        property var model: []
+        property int currentIndex: 0
+        property bool wrap: true
+        property string typed: ""
+        readonly property bool showArrows: pointer.hovered || activeFocus
+        implicitWidth: 60
+        implicitHeight: 52
+        radius: 12
+        color: Qt.alpha(Kirigami.Theme.textColor, showArrows ? 0.14 : 0.07)
+        activeFocusOnTab: true
+        Accessible.role: Accessible.SpinBox
+        Accessible.description: model.length > 0 ? model[currentIndex] : ""
 
-        // The band the chosen time stands on.
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            height: 40
-            radius: 10
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
+        function stepBy(by) {
+            const count = model.length;
+            if (count === 0) return;
+            let next = currentIndex + by;
+            next = wrap ? (next % count + count) % count : Math.max(0, Math.min(count - 1, next));
+            currentIndex = next;
         }
-        Row {
+
+        HoverHandler {
+            id: pointer
+        }
+        WheelHandler {
+            target: null
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real gathered: 0
+            onWheel: event => {
+                gathered += event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y * 4;
+                while (gathered >= 120) { segment.stepBy(-1); gathered -= 120; }
+                while (gathered <= -120) { segment.stepBy(1); gathered += 120; }
+            }
+        }
+        DragHandler {
+            target: null
+            xAxis.enabled: false
+            acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Stylus
+            property int stepped: 0
+            onActiveChanged: stepped = 0
+            onTranslationChanged: {
+                const steps = Math.trunc(-translation.y / 24);
+                if (steps !== stepped) {
+                    segment.stepBy(steps - stepped);
+                    stepped = steps;
+                }
+            }
+        }
+        TapHandler {
+            onTapped: segment.forceActiveFocus()
+        }
+        Timer {
+            id: typedGoes
+            interval: 1000
+            onTriggered: segment.typed = ""
+        }
+        Keys.onUpPressed: stepBy(1)
+        Keys.onDownPressed: stepBy(-1)
+        Keys.onPressed: event => {
+            if (event.text.length !== 1 || !/[0-9a-z]/i.test(event.text)) return;
+            event.accepted = true;
+            const want = (typed + event.text).toLowerCase();
+            let at = -1;
+            for (let i = 0; i < model.length && at < 0; ++i) {
+                const entry = String(model[i]).toLowerCase();
+                if (entry === want || entry.replace(/^0/, "") === want) at = i;
+            }
+            for (let i = 0; i < model.length && at < 0; ++i) {
+                if (String(model[i]).toLowerCase().startsWith(want)) at = i;
+            }
+            if (at >= 0) {
+                currentIndex = at;
+                typed = want;
+            } else {
+                typed = "";
+            }
+            typedGoes.restart();
+        }
+
+        QQC2.Label {
             anchors.centerIn: parent
-            Wheel {
-                id: hours
-                objectName: "hours"
-                onCurrentIndexChanged: picker.readWheels()
-                Accessible.name: i18n("Hour")
-                model: picker.twelve ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] // not translated: numbers
-                                     : Array.from({length: 24}, (_, hour) => String(hour).padStart(2, "0"))
+            text: segment.model.length > 0 ? segment.model[segment.currentIndex] : ""
+            font.pixelSize: 26
+            font.weight: Font.Bold
+            font.features: ({ "tnum": 1 })
+        }
+        // Small arrows, each with a finger-sized place to tap.
+        Repeater {
+            model: [1, -1]
+            delegate: QQC2.AbstractButton {
+                id: arrow
+                required property int modelData
+                objectName: segment.objectName + (modelData > 0 ? "-up" : "-down")
+                visible: segment.showArrows
+                x: 0
+                y: modelData > 0 ? -12 : 26
+                width: segment.width
+                height: 38
+                focusPolicy: Qt.NoFocus
+                Accessible.name: modelData > 0 ? i18n("Up") : i18n("Down")
+                onClicked: {
+                    segment.stepBy(modelData);
+                    segment.forceActiveFocus();
+                }
+                background: null
+                contentItem: Item {
+                    Kirigami.Icon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: arrow.modelData > 0 ? 14 : 10
+                        width: 14
+                        height: 14
+                        source: Qt.resolvedUrl(arrow.modelData > 0 ? "icons/lucide/chevron-up.svg" : "icons/lucide/chevron-down.svg")
+                        color: Kirigami.Theme.textColor
+                        isMask: true
+                        opacity: arrow.down ? 1 : 0.8
+                    }
+                }
             }
-            QQC2.Label {
-                width: 12
-                height: 200
-                text: ":" // not translated: the clock's separator
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.pixelSize: 26
-                font.weight: Font.Bold
-            }
-            Wheel {
-                id: minutes
-                objectName: "minutes"
-                onCurrentIndexChanged: picker.readWheels()
-                Accessible.name: i18n("Minutes")
-                model: ["00", "15", "30", "45"] // not translated: numbers
-            }
-            Wheel {
-                id: halfDay
-                objectName: "halfDay"
-                onCurrentIndexChanged: picker.readWheels()
-                visible: picker.twelve
-                wrap: false
-                Accessible.name: i18n("Morning or afternoon")
-                model: [Qt.locale().amText, Qt.locale().pmText]
+        }
+    }
+
+    // The time, on one line.
+    Row {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
+        spacing: 6
+        Segment {
+            id: hours
+            objectName: "hours"
+            onCurrentIndexChanged: picker.readWheels()
+            Accessible.name: i18n("Hour")
+            model: picker.twelve ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] // not translated: numbers
+                                 : Array.from({length: 24}, (_, hour) => String(hour).padStart(2, "0"))
+        }
+        QQC2.Label {
+            height: 52
+            text: ":" // not translated: the clock's separator
+            verticalAlignment: Text.AlignVCenter
+            font.pixelSize: 26
+            font.weight: Font.Bold
+        }
+        Segment {
+            id: minutes
+            objectName: "minutes"
+            onCurrentIndexChanged: picker.readWheels()
+            Accessible.name: i18n("Minutes")
+            model: ["00", "15", "30", "45"] // not translated: numbers
+        }
+        Segment {
+            id: halfDay
+            objectName: "halfDay"
+            implicitWidth: 68
+            onCurrentIndexChanged: picker.readWheels()
+            visible: picker.twelve
+            Accessible.name: i18n("Morning or afternoon")
+            model: [Qt.locale().amText, Qt.locale().pmText]
+        }
+    }
+
+    // The usual times, on the chosen day.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: [9, 12, 15, 18]
+            delegate: QQC2.AbstractButton {
+                id: quickTime
+                required property int modelData
+                objectName: "quick-" + modelData
+                Layout.fillWidth: true
+                implicitHeight: 44
+                focusPolicy: Qt.NoFocus
+                text: {
+                    if (modelData === 12) return i18n("Noon");
+                    const words = Qt.locale().toString(new Date(2000, 0, 1, modelData, 0), picker.timeFormat);
+                    return picker.twelve ? words.replace(/[:.]00/, "") : words;
+                }
+                Accessible.name: text
+                onClicked: picker.chooseHour(modelData)
+                background: Item {
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        height: 32
+                        radius: 16
+                        color: Qt.alpha(Kirigami.Theme.textColor, quickTime.down ? 0.16 : quickTime.hovered ? 0.11 : 0.07)
+                    }
+                }
+                contentItem: QQC2.Label {
+                    text: quickTime.text
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: 14
+                }
             }
         }
     }
@@ -247,14 +409,14 @@ ColumnLayout {
     QQC2.AbstractButton {
         objectName: "setTime"
         Layout.fillWidth: true
-        implicitHeight: 48
+        implicitHeight: 44
         focusPolicy: Qt.NoFocus
         enabled: picker.later
         text: picker.buttonWords()
         Accessible.name: text
         onClicked: picker.picked(picker.chosen)
         background: Rectangle {
-            radius: 24
+            radius: 22
             color: parent.enabled ? (parent.down ? "#DCDCE6" : "#F8F8FF") : Qt.alpha(Kirigami.Theme.textColor, 0.12)
         }
         contentItem: QQC2.Label {
