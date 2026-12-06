@@ -302,9 +302,11 @@ ColumnLayout {
                 objectName: segment.objectName + (modelData > 0 ? "-up" : "-down")
                 visible: segment.showArrows
                 x: 0
-                y: modelData > 0 ? -12 : 26
+                // Above and below the number, leaving its middle to a tap
+                // that takes the keys for typing.
+                y: modelData > 0 ? -12 : 34
                 width: segment.width
-                height: 38
+                height: 30
                 focusPolicy: Qt.NoFocus
                 Accessible.name: modelData > 0 ? i18n("Up") : i18n("Down")
                 onClicked: {
@@ -315,7 +317,7 @@ ColumnLayout {
                 contentItem: Item {
                     Kirigami.Icon {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: arrow.modelData > 0 ? 14 : 10
+                        y: arrow.modelData > 0 ? 14 : 2
                         width: 14
                         height: 14
                         source: Qt.resolvedUrl(arrow.modelData > 0 ? "icons/lucide/chevron-up.svg" : "icons/lucide/chevron-down.svg")
