@@ -1836,6 +1836,16 @@ private Q_SLOTS:
             QVERIFY(control->mapToScene(QPointF()).y() < 52);
         }
         QVERIFY(itemNamed(window->contentItem(), QStringLiteral("cardStrip")));
+        // The colour takes the top-left corner, across from the controls,
+        // and opens the colours; the dot beside the words is not shown.
+        QQuickItem *colour = itemNamed(window->contentItem(), QStringLiteral("cardColourDot"));
+        QVERIFY(colour && colour->isVisible());
+        QVERIFY(colour->mapToScene(QPointF()).x() < 20 && colour->mapToScene(QPointF()).y() < 52);
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("colourDot"))->isVisible());
+        tap(window, colour);
+        QTRY_VERIFY(itemNamed(window->contentItem(), QStringLiteral("colours"))->isVisible());
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("sheetsAway")));
+        QTRY_VERIFY(!itemNamed(window->contentItem(), QStringLiteral("colours"))->isVisible());
         QCOMPARE(window->color(), QColor(QStringLiteral("#F2D98A")));
         picture(window, QStringLiteral("note-as-card"));
         tap(window, back);

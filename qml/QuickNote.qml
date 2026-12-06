@@ -535,7 +535,9 @@ Item {
                     id: checklistPad
                     objectName: "checklistPad"
                     anchors.fill: parent
-                    anchors.leftMargin: 56
+                    // In a Card the colour sits in the top corner, so the words
+                    // keep no room for it.
+                    anchors.leftMargin: quick.asCard ? 12 : 56
                     anchors.rightMargin: quick.cornerWidth
                     visible: quick.capture.checklist
                     capture: quick.capture
@@ -544,7 +546,7 @@ Item {
                 QQC2.ScrollView {
                     id: pageScroll
                     anchors.fill: parent
-                    anchors.leftMargin: 52
+                    anchors.leftMargin: quick.asCard ? 8 : 52
                     anchors.rightMargin: quick.cornerWidth
                     visible: !quick.capture.checklist
                     QQC2.TextArea {
@@ -658,6 +660,8 @@ Item {
                 QQC2.AbstractButton {
                     id: colourDot
                     objectName: "colourDot"
+                    // A Card shows it in its top corner instead.
+                    visible: !quick.asCard
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.topMargin: 4

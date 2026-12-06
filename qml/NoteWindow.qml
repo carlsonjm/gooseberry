@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQml
 import org.kde.kirigami as Kirigami
 
@@ -66,6 +67,42 @@ Kirigami.ApplicationWindow {
             TapHandler {
                 // Twice on the strip: full screen and back, as a title bar.
                 onDoubleTapped: root.toggleFullScreen()
+            }
+
+            // The note's colour, in the corner across from the controls,
+            // where a title bar's icon would be; a tap opens the colours.
+            QQC2.AbstractButton {
+                id: cardColour
+                objectName: "cardColourDot"
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 44
+                implicitHeight: 44
+                focusPolicy: Qt.NoFocus
+                enabled: !root.capture.readOnly
+                Accessible.name: i18n("Colour")
+                QQC2.ToolTip.text: i18n("Colour")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: note.chooseColour()
+                background: Rectangle {
+                    radius: height / 2
+                    color: Qt.alpha(note.ink, cardColour.down ? 0.16 : (cardColour.hovered || note.choosingColour) ? 0.12 : 0)
+                }
+                contentItem: Item {
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 22
+                        height: 22
+                        radius: 11
+                        // A shade deeper than the paper, so it reads as the
+                        // colour itself and not as a box to tick.
+                        color: note.lightPaper ? Qt.darker(note.paper, 1.18) : Qt.lighter(note.paper, 1.35)
+                        border.width: 2
+                        border.color: Qt.alpha(note.ink, 0.55)
+                    }
+                }
             }
 
             Row {
