@@ -43,9 +43,6 @@ StuckNotes::StuckNotes(NoteStore *store, WindowContext *context, std::function<Q
     m_refresh.setSingleShot(true);
     m_refresh.setInterval(0);
     connect(&m_refresh, &QTimer::timeout, this, &StuckNotes::refresh);
-    m_foldLater.setSingleShot(true);
-    m_foldLater.setInterval(150);
-    connect(&m_foldLater, &QTimer::timeout, this, &StuckNotes::foldIfLeft);
     const auto later = [this] {
         m_refresh.start();
     };
@@ -147,7 +144,11 @@ void StuckNotes::refresh()
             active = window.key();
         }
     }
+    const QSet<QString> before = m_shownKeys;
     m_shownKeys.intersect(open);
+    for (const QString &gone : before - m_shownKeys) {
+        qCInfo(DESKTOP) << "stuck notes put away: their window closed or was renamed:" << gone;
+    }
     m_foldedKeys.intersect(m_shownKeys);
     // The notes are drawn over the window in front when it has them up; a
     // desktop that says no window is in front leaves them where they were,
@@ -319,25 +320,10 @@ void StuckNotes::keysLeft()
         return;
     }
     stopWriting();
-    if (!m_folded) {
-        m_foldLater.start();
-    }
-}
-
-void StuckNotes::foldIfLeft()
-{
-    // Stepping aside for Spread or the quick-note card, or the keys back on
-    // the surface, is not Robin going back to the work.
-    if (!m_surface || !m_surface->isVisible() || m_surface->isActive() || m_paused || m_cardOpen
-        || (m_movedDisplay.isValid() && m_movedDisplay.elapsed() < 1000)
-        || m_drawnKey.isEmpty() || !m_shownKeys.contains(m_drawnKey) || m_foldedKeys.contains(m_drawnKey)) {
-        return;
-    }
-    qCDebug(DESKTOP) << "stuck notes fold into a dot on" << m_drawnKey;
-    m_foldedAt.start();
-    m_foldedOn = m_drawnKey;
-    m_foldedKeys.insert(m_drawnKey);
-    refresh();
+    // The notes stay open beside the work: going back to the window, to
+    // select, copy or type there, leaves them as they are. They fold or go
+    // only when the person asks (Toggle, Hide, the dot).
+    qCInfo(DESKTOP) << "stuck notes gave the keys to the work and stay open on" << m_drawnKey;
 }
 
 void StuckNotes::unfold()
@@ -346,7 +332,6 @@ void StuckNotes::unfold()
     if (!window || !m_foldedKeys.contains(window->key())) {
         return;
     }
-    m_foldLater.stop();
     const QString key = window->key();
     const QList<Note> notes = StuckWindows::notesOn(*window, m_store->notes());
     qCDebug(DESKTOP) << "stuck notes open again on" << window->caption;
@@ -360,11 +345,10 @@ void StuckNotes::unfold()
 
 void StuckNotes::drawOver(const QString &key)
 {
-    // Open notes hold the keys, and only the notes drawn hold them: notes left
-    // open over a window that goes behind another fold, as they would for a
-    // tap on that other window.
-    if (!m_drawnKey.isEmpty() && m_drawnKey != key && m_shownKeys.contains(m_drawnKey)) {
-        m_foldedKeys.insert(m_drawnKey);
+    // Notes left open over a window that goes behind another stay open, and
+    // are drawn open again when it comes back to the front.
+    if (key != m_drawnKey) {
+        qCInfo(DESKTOP) << "stuck notes drawn over" << (key.isEmpty() ? QStringLiteral("no window") : key);
     }
     m_drawnKey = key;
 }
@@ -427,7 +411,7 @@ void StuckNotes::setShown(const OpenWindow &window, bool shown)
     } else {
         m_shownKeys.remove(window.key());
     }
-    qCDebug(DESKTOP) << "stuck notes" << (shown ? "up on" : "put away from") << window.caption;
+    qCInfo(DESKTOP) << "stuck notes" << (shown ? "up on" : "put away from") << window.caption;
     refresh();
 }
 
@@ -520,6 +504,7 @@ void StuckNotes::Hide()
     if (m_shownKeys.isEmpty()) {
         return;
     }
+    qCInfo(DESKTOP) << "stuck notes all put away, as asked";
     m_shownKeys.clear();
     m_foldedKeys.clear();
     refresh();
@@ -531,13 +516,6 @@ void StuckNotes::Pause(bool paused)
         // Spread opening ends any typing, and keeps it; a note asked for
         // while it is open waits for it to close.
         const bool ended = paused && endWriting();
-        // A pause that follows a fold at once is their window being picked
-        // up to be carried, by the press that folded them: they come back
-        // open where it lands.
-        if (paused && m_foldedAt.isValid() && m_foldedAt.elapsed() < 1500) {
-            m_foldedKeys.remove(m_foldedOn);
-            m_foldedAt.invalidate();
-        }
         m_paused = paused;
         refresh();
         if (ended) {

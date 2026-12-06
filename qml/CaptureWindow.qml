@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+import QtQml
 import QtQuick
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
@@ -51,6 +52,13 @@ Window {
     readonly property alias note: note
     // The words of the way back, empty when there is none.
     readonly property string backLabel: shell.backLabel !== undefined ? shell.backLabel : ""
+
+    // Why the card goes, told with the desktop's own lines (Log.h).
+    LoggingCategory {
+        id: log
+        name: "gooseberry.desktop"
+        defaultLogLevel: LoggingCategory.Info
+    }
 
     objectName: "quickNoteWindow"
     title: Qt.application.displayName
@@ -112,6 +120,7 @@ Window {
         } else if (backLabel.length > 0) {
             shell.goBack();
         } else {
+            console.info(log, "Esc: the card goes away");
             shell.capture.finish();
         }
     }
@@ -257,7 +266,10 @@ Window {
             surface: card.color
             closable: true
             onBoardRequested: root.allNotes()
-            onCloseRequested: root.shell.capture.finish()
+            onCloseRequested: {
+                console.info(log, "close button: the card goes away");
+                root.shell.capture.finish();
+            }
         }
     }
 
@@ -280,6 +292,7 @@ Window {
         if (settling.running) {
             requestActivate();
         } else if (asGuest) {
+            console.info(log, "the keyboard left the card in Spread: the card goes away");
             shell.capture.finish();
         }
     }

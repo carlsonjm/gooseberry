@@ -32,7 +32,7 @@
 
 #include <memory>
 
-Q_LOGGING_CATEGORY(DESKTOP, "gooseberry.desktop", QtWarningMsg)
+Q_LOGGING_CATEGORY(DESKTOP, "gooseberry.desktop", QtInfoMsg)
 
 namespace Gooseberry {
 
@@ -73,10 +73,14 @@ Shell::Shell(NoteStore *store, QQmlEngine *engine, QObject *parent)
                                          QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("PrepareForSleep"),
                                          this, SLOT(sleeping(bool)));
     // Another guest took Spread's centre: the card closes, the note kept.
-    connect(m_guest, &SpreadGuest::dismissed, m_capture, &Capture::finish);
+    connect(m_guest, &SpreadGuest::dismissed, this, [this] {
+        qCInfo(DESKTOP) << "another guest took Spread's centre: the card goes away";
+        m_capture->finish();
+    });
     // A card that closes gives Spread's centre back, and the way back to
     // whoever opened it goes with it.
     connect(m_capture, &Capture::finished, this, [this] {
+        qCInfo(DESKTOP) << "quick note put away";
         m_guest->end();
         setBack({});
     });
@@ -94,7 +98,7 @@ Shell::Shell(NoteStore *store, QQmlEngine *engine, QObject *parent)
     // for as long as Spread is shown, does it go with the work.
     connect(m_context, &WindowContext::workChanged, this, [this] {
         if (m_captureWindow && m_captureWindow->isVisible() && m_guest->active()) {
-            qCDebug(DESKTOP) << "another window came to the front from Spread: the card goes away";
+            qCInfo(DESKTOP) << "another window came to the front from Spread: the card goes away";
             m_capture->finish();
         }
     });
@@ -168,6 +172,7 @@ QVariantList Shell::reminderChoices() const
 
 void Shell::boardFromCard()
 {
+    qCInfo(DESKTOP) << "All notes: the board opens and the card goes away";
     const QString note = m_capture->noteId();
     QQuickWindow *card = m_captureWindow;
     // The board opens as Gooseberry's own window, as its entry opens it, and
@@ -220,6 +225,7 @@ void Shell::goBack()
         return;
     }
     Q_EMIT backRequested();
+    qCInfo(DESKTOP) << "the way back was taken: the card goes away";
     m_capture->finish();
 }
 
@@ -244,10 +250,10 @@ void Shell::handle(const QStringList &arguments)
         // note as it was; in use, the button puts it away.
         if (m_captureWindow && m_captureWindow->isVisible() && m_captureWindow->property("shown").toBool()) {
             if (m_captureWindow->isActive()) {
-                qCDebug(DESKTOP) << "the button again, on the card in use: the card goes away";
+                qCInfo(DESKTOP) << "the button again, on the card in use: the card goes away";
                 m_capture->finish();
             } else {
-                qCDebug(DESKTOP) << "the button again, from the work: the card comes forward";
+                qCInfo(DESKTOP) << "the button again, from the work: the card comes forward";
                 raiseCard();
             }
             return;
@@ -284,6 +290,8 @@ QQuickWindow *Shell::captureWindow()
     // Notes shown over a window come back once the card is gone, however it
     // went.
     connect(m_captureWindow, &QWindow::visibleChanged, this, [this](bool visible) {
+        qCInfo(DESKTOP) << "quick note card" << (visible ? "shown" : "hidden")
+                        << "still meant to be up:" << m_captureWindow->property("shown").toBool();
         if (!visible) {
             m_stuck->setCardOpen(false);
         } else if (m_captureWindow->screen()) {
@@ -291,6 +299,14 @@ QQuickWindow *Shell::captureWindow()
         }
     });
     // The compositor can place the card on another display once it is shown.
+    // Where the keyboard is, so a card that goes can be told from one that
+    // stays up beside the work.
+    connect(m_captureWindow, &QWindow::activeChanged, this, [this] {
+        if (m_captureWindow->isVisible()) {
+            qCInfo(DESKTOP) << "quick note card" << (m_captureWindow->isActive() ? "has" : "gave up") << "the keyboard;"
+                            << "in Spread:" << m_guest->active();
+        }
+    });
     connect(m_captureWindow, &QWindow::screenChanged, this, [this](QScreen *screen) {
         if (screen && m_captureWindow->isVisible()) {
             m_contextBar->read(screen->name());

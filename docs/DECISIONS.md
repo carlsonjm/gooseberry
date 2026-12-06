@@ -103,6 +103,11 @@ that belongs to the window, when all Robin wants is to type on it.
 
 ## Notes fold into a dot on their window
 
+Replaced on 5 December: notes brought up over a window stay open while the
+person works in that window or another, and go only when put away, as the
+quick note does ("The quick note stays up beside the work"). What follows is
+kept as the record of the earlier rule.
+
 Once Robin goes back to the window, tapping or clicking into the application
 rather than a note, or goes to another window, its notes fold into one small
 dot where the top note stands, in its colour, with the count when there are

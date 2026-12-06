@@ -31,9 +31,10 @@ class WindowContext;
 // on it there, or on it in Spread, makes it the one written on, saved as the
 // quick note is. Notes brought up stay up until Robin taps the dot again.
 // While they are open the surface holds the keys, so a tap or a key that goes
-// to the window, or to any other, is seen: the notes then fold into a small
-// dot where the top one stands, and a tap on that dot opens them again with
-// the top note ready to type. They step aside while their window is not in
+// to the window, or to any other, is seen: typing on the note ends, kept, and
+// the notes stay open beside the work. Folded into a small dot, as when they
+// come back with their window, a tap on that dot opens them again with the
+// top note ready to type. They step aside while their window is not in
 // front, or while Spread covers the windows, and come back with it.
 class StuckNotes : public QObject, protected QDBusContext
 {
@@ -81,8 +82,7 @@ public:
     Q_INVOKABLE void setWritingText(const QString &text);
     Q_INVOKABLE void stopWriting();
     // The surface lost the keys, to the window under it or to any other: any
-    // typing ends, kept, and the notes fold into a dot, unless they are only
-    // stepping aside or take the keys back first.
+    // typing ends, kept, and the notes stay open beside the work.
     Q_INVOKABLE void keysLeft();
     // The dot was tapped: the notes open, the top one ready to type.
     Q_INVOKABLE void unfold();
@@ -147,9 +147,8 @@ private:
     // Asks the desktop for the keys while the notes are open or a note on
     // them wants them, once the surface has drawn; otherwise gives them back.
     void applyKeys();
-    void foldIfLeft();
     // The notes are drawn over the window with that key from now; open notes
-    // left over another window fold.
+    // left over another window stay open there.
     void drawOver(const QString &key);
     const OpenWindow *drawnWindow() const;
     // Whether the windows with these keys stand on different displays.
@@ -187,9 +186,6 @@ private:
     Capture *m_writer = nullptr;
     // Notes and windows change in bursts; they are told once.
     QTimer m_refresh;
-    // The keys leave the surface for a moment as it steps aside or another
-    // window's notes come up; the notes fold only once they have stayed away.
-    QTimer m_foldLater;
     // A note on the surface wants the keys; the keys are the surface's now;
     // the surface was shown and has not drawn yet.
     bool m_notesWantKeys = false;
@@ -198,9 +194,6 @@ private:
     // When the surface was last shown again on another display, following
     // its window there: the keys leaving it then are not Robin leaving.
     QElapsedTimer m_movedDisplay;
-    // When notes last folded because the keys left them, and on which window.
-    QElapsedTimer m_foldedAt;
-    QString m_foldedOn;
 };
 
 } // namespace Gooseberry

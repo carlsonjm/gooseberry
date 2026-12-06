@@ -34,8 +34,8 @@ Four places, one set of notes.
    or New note again while it is in use puts it away.
 2. **Notes on the work.** A window with notes shows a dot in its title bar,
    with a count when there are several. A tap brings them up where Robin left
-   them; another tap puts them away. Going back to the window folds them into
-   a small dot where they stand, and a tap on it opens them, ready to type.
+   them; another tap puts them away. Going back to the window, or to another,
+   leaves them open where they stand, so Robin can read and copy beside them.
 3. **The board.** Every note in one place: Today, Inbox and each folder, the
    windows that have notes, and Tucked away. A held note drops on a folder.
 4. **The planner.** A note with a time goes on the planner, day by day, and
