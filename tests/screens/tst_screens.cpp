@@ -1172,16 +1172,28 @@ private Q_SLOTS:
         QCOMPARE(m_store->note(m_capture->noteId())->colour, made);
         QCOMPARE(m_capture->hexFor(made), made);
         picture(m_view.get(), QStringLiteral("note-colour-field"));
+        // The hex shows, and a hex typed, with or without its #, colours the
+        // note.
+        QQuickItem *hex = named(QStringLiteral("hexField"));
+        QVERIFY(hex->isVisible());
+        QCOMPARE(hex->property("text").toString(), made);
+        tap(m_view.get(), hex);
+        QTRY_VERIFY(hex->hasActiveFocus());
+        QTest::keySequence(m_view.get(), QKeySequence::SelectAll);
+        type(m_view.get(), QStringLiteral("8fc3f0"));
+        QCOMPARE(m_capture->colour(), QStringLiteral("#8FC3F0"));
+        QTest::keyClick(m_view.get(), Qt::Key_Return);
+        const QString typed = m_capture->colour();
         tap(m_view.get(), named(QStringLiteral("keepColour")));
         QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
         QTRY_VERIFY(named(QStringLiteral("own-0")));
         QVERIFY(named(QStringLiteral("own-0"))->property("chosen").toBool());
-        QCOMPARE(Gooseberry::ownColours(), QStringList{made});
+        QCOMPARE(Gooseberry::ownColours(), QStringList{typed});
 
         // A tap on the page beside the list puts it away.
         tap(m_view.get(), named(QStringLiteral("sheetsAway")));
         QVERIFY(!named(QStringLiteral("colours"))->isVisible());
-        Gooseberry::forgetOwnColour(made);
+        Gooseberry::forgetOwnColour(typed);
     }
 
     // One line, already filled in: the folder, and the window in front.

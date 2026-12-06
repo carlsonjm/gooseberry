@@ -1255,6 +1255,58 @@ Item {
                 }
             }
 
+            // A colour typed as its hex, with or without the #; it colours
+            // the note once it is six digits.
+            QQC2.TextField {
+                id: hexField
+                objectName: "hexField"
+                visible: quick.makingColour
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                Layout.leftMargin: 6
+                Layout.rightMargin: 6
+                implicitHeight: 44
+                placeholderText: i18n("Hex, such as #8FC3F0")
+                placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.45)
+                Accessible.name: i18n("Colour as hex")
+                inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferUppercase
+                maximumLength: 7
+                font.pixelSize: 14
+                font.weight: Font.Medium
+                leftPadding: 40
+                rightPadding: 12
+                // Shows the note's own colour while it is not typed in.
+                Binding {
+                    target: hexField
+                    property: "text"
+                    value: quick.capture.colour.startsWith("#") ? quick.capture.colour : ""
+                    when: !hexField.activeFocus
+                    restoreMode: Binding.RestoreNone
+                }
+                onTextEdited: {
+                    const hex = (text.startsWith("#") ? text : "#" + text).toUpperCase();
+                    if (/^#[0-9A-F]{6}$/.test(hex)) {
+                        quick.capture.colour = hex;
+                    }
+                }
+                onAccepted: quick.focusText()
+                background: Rectangle {
+                    radius: 10
+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
+                    border.width: hexField.activeFocus ? 1 : 0
+                    border.color: Kirigami.Theme.focusColor
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: quick.capture.hexFor(quick.capture.colour)
+                    }
+                }
+            }
+
             RowLayout {
                 visible: quick.makingColour
                 Layout.fillWidth: true
