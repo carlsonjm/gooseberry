@@ -1289,7 +1289,9 @@ Item {
                         quick.capture.colour = hex;
                     }
                 }
-                onAccepted: quick.focusText()
+                // Return ends the typing but leaves the field open, so Keep it
+                // is still there to tap.
+                onAccepted: hexField.focus = false
                 background: Rectangle {
                     radius: 10
                     color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
