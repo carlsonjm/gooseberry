@@ -171,7 +171,7 @@ dictionary of strings to variants:
 | `Start() → a{sv}` | Starts a note, stuck to nothing and kept in the workspace's folder, or resumes the one the last `Start` began and nothing has finished |
 | `State() → a{sv}` | The note as it is |
 | `SetText(s text) → a{sv}` | Sets the text. Search sends it at each pause, as Gooseberry's card writes; the first text keeps the note |
-| `SetColour(s name) → a{sv}` | One of the five colours; another name is refused |
+| `SetColour(s name) → a{sv}` | One of the five colours, or a colour of the person's own as `#RRGGBB`; anything else is refused |
 | `SetBelongs(s kind, s project) → a{sv}` | Belongs to, for a caller from before folders: `window` sticks the note to its window; `project` keeps it in that folder, made when new, `workspace` in the workspace's folder and `loose` in Inbox, each unsticking it |
 | `SetFolder(s name) → a{sv}` | Keeps the note in that folder, made when new; empty is Inbox. A name that cannot be a folder's is refused |
 | `SetStuck(s window, s app) → a{sv}` | Sticks the note to that window, by its document's name and application, as `windows` gives them; an empty window unsticks it. The folder stays |

@@ -228,6 +228,12 @@ private Q_SLOTS:
                                              QStringLiteral("lichen"), QStringLiteral("stone")}));
         QCOMPARE(colourHex(QStringLiteral("lake")), QStringLiteral("#9ED6CB"));
         QCOMPARE(colourHex(QStringLiteral("plum")), QStringLiteral("#F2D98A"));
+        // A colour of one's own stands for itself.
+        QCOMPARE(colourHex(QStringLiteral("#8fc3f0")), QStringLiteral("#8FC3F0"));
+        QVERIFY(isColour(QStringLiteral("#8FC3F0")));
+        QVERIFY(isColour(QStringLiteral("lake")));
+        QVERIFY(!isColour(QStringLiteral("plum")));
+        QVERIFY(!isColour(QStringLiteral("#8FC3F")));
     }
 };
 

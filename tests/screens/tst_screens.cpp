@@ -74,6 +74,9 @@ public:
     QObject *contextBar = nullptr;
     int boards = 0;
     int wentBack = 0;
+    int cards = 0;
+    int backToQuick = 0;
+    int cardsClosed = 0;
 
     void setBack(const QString &label)
     {
@@ -91,6 +94,9 @@ public Q_SLOTS:
     void showCapture() { }
     void boardFromCard() { ++boards; }
     void goBack() { ++wentBack; }
+    void openAsCard() { ++cards; }
+    void backToQuickNote(QObject *) { ++backToQuick; }
+    void cardClosed(QObject *) { ++cardsClosed; }
     QString applicationName() const { return QStringLiteral("Gooseberry"); }
     QString reminderLabel(const QDateTime &remind, bool onOpen) const { return ReminderWords::label(remind, onOpen); }
     QVariantList reminderChoices() const { return ReminderWords::choices(true); }
@@ -1060,6 +1066,36 @@ private Q_SLOTS:
         picture(m_view.get(), QStringLiteral("note-written"));
     }
 
+    // Under the five, the person's own: the + opens a field, Surprise me
+    // gives the note a colour from it at once, and Keep it adds that colour
+    // to Yours, for every note.
+    void colourOfOnesOwn()
+    {
+        type(m_view.get(), QStringLiteral("Paint the shed"));
+        tap(m_view.get(), named(QStringLiteral("colourDot")));
+        QVERIFY(named(QStringLiteral("colours"))->isVisible());
+        QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
+        QVERIFY(!named(QStringLiteral("own-0")));
+        tap(m_view.get(), named(QStringLiteral("makeColour")));
+        QVERIFY(named(QStringLiteral("colourField"))->isVisible());
+        tap(m_view.get(), named(QStringLiteral("surprise")));
+        const QString made = m_capture->colour();
+        QVERIFY2(QRegularExpression(QStringLiteral("^#[0-9A-F]{6}$")).match(made).hasMatch(), qPrintable(made));
+        QCOMPARE(m_store->note(m_capture->noteId())->colour, made);
+        QCOMPARE(m_capture->hexFor(made), made);
+        picture(m_view.get(), QStringLiteral("note-colour-field"));
+        tap(m_view.get(), named(QStringLiteral("keepColour")));
+        QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
+        QTRY_VERIFY(named(QStringLiteral("own-0")));
+        QVERIFY(named(QStringLiteral("own-0"))->property("chosen").toBool());
+        QCOMPARE(Gooseberry::ownColours(), QStringList{made});
+
+        // A tap on the page beside the list puts it away.
+        tap(m_view.get(), named(QStringLiteral("sheetsAway")));
+        QVERIFY(!named(QStringLiteral("colours"))->isVisible());
+        Gooseberry::forgetOwnColour(made);
+    }
+
     // One line, already filled in: the folder, and the window in front.
     // Each opens its choices with a tap, and one more chooses.
     void folderAndWindowAreChips()
@@ -1170,7 +1206,6 @@ private Q_SLOTS:
     {
         m_capture->setText(QStringLiteral("Call Sam tomorrow\n- parking\n- deposit\nKeep it in #cabin."));
         QTRY_VERIFY(named(QStringLiteral("offers"))->isVisible());
-        QVERIFY(!named(QStringLiteral("listensHint"))->isVisible());
         QQuickItem *remind = named(QStringLiteral("offer-remind"));
         const QDateTime tomorrow(QDate::currentDate().addDays(1), QTime(9, 0));
         QCOMPARE(remind->property("text").toString(), QStringLiteral("Remind %1").arg(ReminderWords::label(tomorrow, false)));
@@ -1446,6 +1481,16 @@ private Q_SLOTS:
         QCOMPARE(shell.boards, 1);
         QCOMPARE(card->width(), 840.0);
 
+        // Open as Card stands beside Close once the note is kept, and asks
+        // for the Card.
+        m_capture->flush();
+        QQuickItem *asCard = itemNamed(card, QStringLiteral("openAsCard"));
+        QTRY_VERIFY(asCard->isVisible());
+        QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
+        QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote"))->isVisible());
+        tap(window, asCard);
+        QCOMPARE(shell.cards, 1);
+
         // From a search's Notes: the bar leads back, and so does Esc.
         shell.setBack(QStringLiteral("Notes"));
         QQuickItem *back = itemNamed(card, QStringLiteral("back"));
@@ -1480,6 +1525,41 @@ private Q_SLOTS:
         QVERIFY(close->mapToItem(card, QPointF()).x() > card->width() - 80);
         tap(window, close);
         QCOMPARE(finished.count(), 2);
+    }
+
+    // A note as a Card: an ordinary window named by the note's first line,
+    // with the note's own controls and, in Close's place, the way back to
+    // the quick card.
+    void noteAsACard()
+    {
+        m_capture->setText(QStringLiteral("Vet at 3\nOat milk"));
+        m_capture->flush();
+        Places places(m_store.get());
+        PlaceNotes notes(m_store.get());
+        FakeShell shell(m_store.get(), m_capture.get(), &places, &notes);
+        QQmlEngine engine;
+        KLocalization::setupLocalizedContext(&engine);
+        QQmlComponent component(&engine, QStringLiteral("io.github.carlsonjm.gooseberry"), QStringLiteral("NoteWindow"));
+        std::unique_ptr<QObject> object(component.createWithInitialProperties({
+            {QStringLiteral("shell"), QVariant::fromValue<QObject *>(&shell)},
+            {QStringLiteral("capture"), QVariant::fromValue<QObject *>(m_capture.get())},
+        }));
+        QVERIFY2(object, qPrintable(component.errorString()));
+        auto *window = qobject_cast<QQuickWindow *>(object.get());
+        QVERIFY(window);
+        QVERIFY(window->title().startsWith(QStringLiteral("Vet at 3")));
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QQuickItem *back = itemNamed(window->contentItem(), QStringLiteral("backToQuickNote"));
+        QTRY_VERIFY(back && back->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("closeNote"))->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("openAsCard"))->isVisible());
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("tray"))->isVisible());
+        picture(window, QStringLiteral("note-as-card"));
+        tap(window, back);
+        QCOMPARE(shell.backToQuick, 1);
+        window->close();
+        QCOMPARE(shell.cardsClosed, 1);
     }
 
     // Opened from a search's Notes, the card comes up as the search goes,

@@ -2,7 +2,12 @@
 #include "Note.h"
 
 #include <KLocalizedString>
+#include <QDir>
+#include <QFileInfo>
+#include <QFile>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QStringList>
 
 #include <algorithm>
@@ -371,8 +376,86 @@ QStringList colourNames()
     return names;
 }
 
+namespace {
+
+bool isHex(const QString &name)
+{
+    static const QRegularExpression hex(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    return hex.match(name).hasMatch();
+}
+
+QString ownColoursFile()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/gooseberry/colours");
+}
+
+void writeOwnColours(const QStringList &colours)
+{
+    const QString path = ownColoursFile();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        return;
+    }
+    file.write(colours.join(QLatin1Char('\n')).toUtf8());
+    file.write("\n");
+    file.commit();
+}
+
+} // namespace
+
+bool isColour(const QString &name)
+{
+    return isHex(name) || colourNames().contains(name);
+}
+
+QStringList ownColours()
+{
+    QFile file(ownColoursFile());
+    QStringList colours;
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return colours;
+    }
+    const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString &line : lines) {
+        const QString hex = line.trimmed().toUpper();
+        if (isHex(hex) && !colours.contains(hex)) {
+            colours.append(hex);
+        }
+    }
+    while (colours.size() > OwnColoursKept) {
+        colours.removeFirst();
+    }
+    return colours;
+}
+
+void keepOwnColour(const QString &hex)
+{
+    if (!isHex(hex)) {
+        return;
+    }
+    QStringList colours = ownColours();
+    colours.removeAll(hex.toUpper());
+    colours.append(hex.toUpper());
+    while (colours.size() > OwnColoursKept) {
+        colours.removeFirst();
+    }
+    writeOwnColours(colours);
+}
+
+void forgetOwnColour(const QString &hex)
+{
+    QStringList colours = ownColours();
+    if (colours.removeAll(hex.toUpper()) > 0) {
+        writeOwnColours(colours);
+    }
+}
+
 QString colourHex(const QString &name)
 {
+    if (isHex(name)) {
+        return name.toUpper();
+    }
     for (const auto &colour : Colours) {
         if (name == QLatin1String(colour.name)) {
             return QString::fromLatin1(colour.hex);

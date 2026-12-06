@@ -154,7 +154,7 @@ QVariantMap QuickNoteService::SetColour(const QString &colour)
         sendErrorReply(QDBusError::Failed, QStringLiteral("No quick note is open; call Start first."));
         return {};
     }
-    if (!colourNames().contains(colour)) {
+    if (!isColour(colour)) {
         sendErrorReply(QDBusError::InvalidArgs, QStringLiteral("Unknown colour: %1").arg(colour));
         return {};
     }

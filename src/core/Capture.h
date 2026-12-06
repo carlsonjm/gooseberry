@@ -93,6 +93,11 @@ public:
     // The note colours in the order offered: each a map of name and hex.
     QVariantList colours() const;
     Q_INVOKABLE QString hexFor(const QString &colour) const { return colourHex(colour); }
+    // The colours the person made, for every note: read as the colour list
+    // opens, so a colour made in another window is there too.
+    Q_INVOKABLE QStringList ownColours() const { return Gooseberry::ownColours(); }
+    Q_INVOKABLE void keepOwnColour(const QString &hex) const { Gooseberry::keepOwnColour(hex); }
+    Q_INVOKABLE void forgetOwnColour(const QString &hex) const { Gooseberry::forgetOwnColour(hex); }
 
     QDateTime remindAt() const { return m_note.remind; }
     bool remindOnOpen() const { return m_note.remindOnOpen; }

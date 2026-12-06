@@ -4,6 +4,7 @@
 #include "Capture.h"
 
 #include <QObject>
+#include <QHash>
 #include <QPointer>
 
 class QQmlEngine;
@@ -89,6 +90,19 @@ public:
     // there is no such note.
     bool openNoteWith(const QString &id, const QString &back);
     Q_INVOKABLE void newNoteIn(const QString &placeKey);
+    // The note on the quick card as a Card of its own: an ordinary
+    // Gooseberry window, which the desktop places as it places any window,
+    // and the quick card goes. A note already open as a Card brings that
+    // window forward.
+    Q_INVOKABLE void openAsCard();
+    void openCardOn(const QString &id);
+    // From a Card back to the quick card, on the same note; the Card goes.
+    Q_INVOKABLE void backToQuickNote(QObject *card);
+    // A Card closed, tucked away or removed: what was written is kept and
+    // its window goes.
+    Q_INVOKABLE void cardClosed(QObject *card);
+    // The note a Card shows, or empty for a window that is not one.
+    QString cardNote(QObject *card) const;
 
 Q_SIGNALS:
     // The board's window drew its first frame after being asked for.
@@ -125,6 +139,8 @@ private:
     WindowContext *m_context;
     QPointer<QQuickWindow> m_captureWindow;
     QPointer<QQuickWindow> m_boardWindow;
+    // The notes open as Cards, by note id.
+    QHash<QString, QPointer<QQuickWindow>> m_cards;
     SpreadGuest *m_guest;
     Planner *m_planner;
     Reminders *m_reminders;

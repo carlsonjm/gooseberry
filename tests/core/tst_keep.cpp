@@ -198,6 +198,32 @@ private Q_SLOTS:
         QCOMPARE(board.count(), 1);
         QCOMPARE(board.index(0).data(PlaceNotes::TitleRole).toString(), Words);
     }
+
+    // The person's own colours are kept for every note, newest last, the
+    // oldest giving way past six; one already kept moves to the end.
+    void ownColoursKept()
+    {
+        QVERIFY(ownColours().isEmpty());
+        const QStringList made{QStringLiteral("#111111"), QStringLiteral("#222222"), QStringLiteral("#333333"),
+                               QStringLiteral("#444444"), QStringLiteral("#555555"), QStringLiteral("#666666")};
+        for (const QString &hex : made) {
+            keepOwnColour(hex);
+        }
+        QCOMPARE(ownColours(), made);
+        keepOwnColour(QStringLiteral("#777777"));
+        QCOMPARE(ownColours().size(), OwnColoursKept);
+        QCOMPARE(ownColours().constFirst(), QStringLiteral("#222222"));
+        keepOwnColour(QStringLiteral("#333333"));
+        QCOMPARE(ownColours().constLast(), QStringLiteral("#333333"));
+        keepOwnColour(QStringLiteral("lake"));
+        QVERIFY(!ownColours().contains(QStringLiteral("lake")));
+        forgetOwnColour(QStringLiteral("#333333"));
+        QVERIFY(!ownColours().contains(QStringLiteral("#333333")));
+        for (const QString &hex : ownColours()) {
+            forgetOwnColour(hex);
+        }
+        QVERIFY(ownColours().isEmpty());
+    }
 };
 
 int main(int argc, char *argv[])

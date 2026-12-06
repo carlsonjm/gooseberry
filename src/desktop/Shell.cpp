@@ -111,6 +111,9 @@ Shell::~Shell()
 {
     delete m_captureWindow;
     delete m_boardWindow;
+    for (const QPointer<QQuickWindow> &card : std::as_const(m_cards)) {
+        delete card.data();
+    }
 }
 
 QObject *Shell::captureObject() const
@@ -442,12 +445,95 @@ void Shell::openNote(const QString &id)
 
 bool Shell::openNoteWith(const QString &id, const QString &back)
 {
+    // A note open as a Card is written there; its window comes forward.
+    if (m_cards.value(id)) {
+        openCardOn(id);
+        return true;
+    }
     if (!m_capture->open(id)) {
         return false;
     }
     setBack(back);
     raiseCard();
     return true;
+}
+
+void Shell::openAsCard()
+{
+    const QString id = m_capture->noteId();
+    if (id.isEmpty()) {
+        return;
+    }
+    qCInfo(DESKTOP) << "quick note opened as a Card: the card goes away";
+    m_capture->finish();
+    openCardOn(id);
+}
+
+void Shell::openCardOn(const QString &id)
+{
+    QPointer<QQuickWindow> window = m_cards.value(id);
+    if (!window) {
+        // Its own writing, on the same note file the quick card writes.
+        auto *capture = new Capture(m_store);
+        if (!capture->open(id)) {
+            delete capture;
+            return;
+        }
+        QQmlComponent component(m_engine, Module, QStringLiteral("NoteWindow"));
+        QObject *object = component.createWithInitialProperties({
+            {QStringLiteral("shell"), QVariant::fromValue<QObject *>(this)},
+            {QStringLiteral("capture"), QVariant::fromValue<QObject *>(capture)},
+        });
+        window = qobject_cast<QQuickWindow *>(object);
+        if (!window) {
+            qWarning().noquote() << "Gooseberry could not draw NoteWindow" << component.errorString();
+            delete object;
+            delete capture;
+            return;
+        }
+        capture->setParent(window);
+        connect(qApp, &QGuiApplication::commitDataRequest, capture, &Capture::flush);
+        m_cards.insert(id, window);
+    }
+    window->show();
+    window->raise();
+    window->requestActivate();
+    KWindowSystem::activateWindow(window);
+}
+
+QString Shell::cardNote(QObject *card) const
+{
+    for (auto it = m_cards.cbegin(); it != m_cards.cend(); ++it) {
+        if (it.value() && it.value() == card) {
+            return it.key();
+        }
+    }
+    return {};
+}
+
+void Shell::cardClosed(QObject *card)
+{
+    const QString id = cardNote(card);
+    if (id.isEmpty()) {
+        return;
+    }
+    QPointer<QQuickWindow> window = m_cards.take(id);
+    if (auto *capture = window->property("capture").value<Capture *>()) {
+        capture->flush();
+    }
+    window->hide();
+    window->deleteLater();
+}
+
+void Shell::backToQuickNote(QObject *card)
+{
+    const QString id = cardNote(card);
+    if (id.isEmpty()) {
+        return;
+    }
+    qCInfo(DESKTOP) << "Card back to the quick note";
+    cardClosed(card);
+    openNoteWith(id, {});
 }
 
 void Shell::newNoteIn(const QString &placeKey)

@@ -110,8 +110,18 @@ QString headerQuoted(const QString &value);
 QString headerUnquoted(const QString &raw);
 
 // The note colours, by the names the header stores, and the colour used when
-// a header names one this version does not know.
+// a header names one this version does not know. A colour of the person's own
+// is stored as its hex, "#RRGGBB", and stands for itself.
 QStringList colourNames();
 QString colourHex(const QString &name);
+// A name the header may store: one of the five, or a hex of one's own.
+bool isColour(const QString &name);
+
+// The colours the person made, oldest first, kept for every note in the
+// settings folder; at most OwnColoursKept, the oldest giving way.
+constexpr int OwnColoursKept = 6;
+QStringList ownColours();
+void keepOwnColour(const QString &hex);
+void forgetOwnColour(const QString &hex);
 
 } // namespace Gooseberry

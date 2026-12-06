@@ -435,6 +435,45 @@ Rejected: a dimmed backdrop behind the card, which would keep the work out of
 reach; and making the card an ordinary window, which the window manager places
 where it chooses and which would lose the card's look.
 
+## A note opens as a Card of its own
+
+Open as Card, beside the quick card's Close once the note is kept, opens the
+same note in an ordinary Gooseberry window, named by its first line, and puts
+the quick card away. Being an ordinary window, it is placed, stacked and shown
+in Spread as any application is, by the window manager; Gooseberry asks
+nothing new of Kadunce. Back to quick note, in Close's place on the Card,
+closes the window and opens the quick card on the same note. Both write the
+same note file, each with its own writing, and a note already open as a Card
+brings that window forward wherever it is opened from. (The maintainer, 5
+December, building on the card that stays up beside the work.) Rejected: a new
+kind of card in Kadunce for notes, which would change Kadunce for one
+application.
+
+## The note's controls open as short lists
+
+Folder, the pin and Remind under the note, and the colour's dot, each open a
+short list rising from the button (hanging under the dot), as More does, with
+the note's choice ticked; the note itself does not move, and a tap beside the
+list puts it away without doing anything else. The line at rest is quiet: the
+folder's name, a pin that names its window only once the note is stuck, and
+no tick for "saved" or hint about shortcuts; offers still appear when the
+words ask. (The maintainer, 6 December: "the mass of pills is not good"; the
+issue was how the buttons opened, rows of pills spreading across the card.)
+Rejected: pills laid out in rows above the line, which pushed the page about
+and read as clutter.
+
+## Colours of one's own are kept by their hex
+
+Past the five, the person makes colours of their own in a field: every hue
+across, light to deep down the field, within a range soft enough for the
+words to read on, with Surprise me for a random one. A note in such a colour
+stores it as `#RRGGBB` in its header, where the five store their names, so
+any version that knows only the five shows the first of them instead. Keep it
+adds the colour to Yours, six at most, kept in Gooseberry's settings folder
+for every note. (The maintainer, 6 December: "an easy fun way to pick their
+own past the basics.") Rejected: a free colour wheel with full saturation and
+darkness, where the words stop reading on the note.
+
 ## With the keys up the card stops a gutter below the Context Bar
 
 Raised by tall on-screen keys, the quick-note card stops 10 px below

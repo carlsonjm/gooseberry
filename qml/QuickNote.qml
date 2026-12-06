@@ -25,6 +25,14 @@ Item {
     // note can be put away; the note is already kept.
     property bool closable: false
     signal closeRequested()
+    // On the quick card, Open as Card stands beside Close, once the note is
+    // kept; in a Card of its own, the way back to the quick card stands in
+    // Close's place.
+    property bool asCard: false
+    signal cardRequested()
+    signal backRequested()
+    // What the top right holds, for the words to keep clear of.
+    readonly property real cornerWidth: corner.visible ? corner.width + 4 : 0
 
     readonly property alias editor: area
     // The spelling of the words being written, on the page or a checklist's
@@ -44,12 +52,15 @@ Item {
     property var reminderChoices: []
     property bool choosingColour: false
     property bool showingMore: false
+    // The colour field, open under the colours; the colour the ring stands
+    // on while a finger drags it, shown on the dot before it is let go.
+    property bool makingColour: false
+    property string trying: ""
+    // The person's own colours, read as the colours open.
+    property var yours: []
 
     function focusText() {
-        choosingFolder = false;
-        choosingWindow = false;
-        choosingColour = false;
-        showingMore = false;
+        closeSheets();
         if (capture.checklist) {
             checklistPad.focusLast();
         } else {
@@ -64,20 +75,89 @@ Item {
     function closeOpen() {
         const open = choosingFolder || choosingWindow || choosingColour || showingMore || choosingReminder;
         if (open) {
-            choosingReminder = false;
-            pickingTime = false;
             focusText();
         }
         return open;
     }
 
-    function chooseReminder() {
-        choosingReminder = !choosingReminder;
-        showingMore = false;
+    // Every short list put away.
+    function closeSheets() {
+        choosingFolder = false;
+        choosingWindow = false;
+        choosingColour = false;
+        choosingReminder = false;
         pickingTime = false;
-        if (choosingReminder && words) {
+        makingColour = false;
+        trying = "";
+        showingMore = false;
+    }
+
+    // A short list rises from the button that opens it, its left edge on
+    // the button's, or its right edge on the button's right; kept inside
+    // the card.
+    function placeSheet(sheet, button, fromRight) {
+        const at = button.mapToItem(quick, 0, 0);
+        const left = fromRight ? at.x + button.width - sheet.width : at.x;
+        sheet.x = Math.max(12, Math.min(quick.width - sheet.width - 12, left));
+        sheet.reachesTo = at.y - 6;
+    }
+
+    function chooseReminder() {
+        const opening = !choosingReminder;
+        closeSheets();
+        if (!opening) {
+            return;
+        }
+        if (words) {
             reminderChoices = words.reminderChoices();
         }
+        choosingReminder = true;
+        placeSheet(remindSheet, remindButton, true);
+    }
+
+    function chooseColour() {
+        const opening = !choosingColour;
+        closeSheets();
+        if (!opening) {
+            return;
+        }
+        yours = capture.ownColours();
+        choosingColour = true;
+    }
+
+    // Where the field's ring stands, from 0 to 1 across and down: the hue
+    // across, from light at the top to deep at the bottom, always soft
+    // enough for the words to read on it.
+    function fieldColour(across, down) {
+        const hue = Math.max(0, Math.min(1, across));
+        const light = 0.86 - 0.34 * Math.max(0, Math.min(1, down));
+        return Qt.hsla(hue, 0.62, light, 1).toString().toUpperCase();
+    }
+
+    function tryColour(across, down) {
+        trying = fieldColour(across, down);
+        ring.across = across;
+        ring.down = down;
+    }
+
+    function takeTried() {
+        if (trying.length > 0) {
+            capture.colour = trying;
+        }
+        trying = "";
+    }
+
+    // Surprise me: a colour anywhere along the hues, away from the field's
+    // palest and deepest edges.
+    function surprise() {
+        tryColour(Math.random(), 0.15 + Math.random() * 0.6);
+        takeTried();
+    }
+
+    function keepColour() {
+        capture.keepOwnColour(capture.hexFor(capture.colour));
+        yours = capture.ownColours();
+        makingColour = false;
     }
 
     function remind(choice) {
@@ -105,18 +185,26 @@ Item {
     }
 
     function chooseFolder() {
-        choosingFolder = !choosingFolder;
-        choosingWindow = false;
-        showingMore = false;
+        const opening = !choosingFolder;
+        closeSheets();
+        if (opening) {
+            showFolders();
+        }
+    }
+
+    function showFolders() {
+        choosingFolder = true;
+        placeSheet(folderSheet, folderChip, false);
     }
 
     function chooseWindow() {
-        choosingWindow = !choosingWindow;
-        choosingFolder = false;
-        showingMore = false;
-        if (!choosingWindow) {
+        const opening = !choosingWindow;
+        closeSheets();
+        if (!opening) {
             return;
         }
+        choosingWindow = true;
+        placeSheet(windowSheet, stuckChip, false);
         // The open windows, the one in front first; the note's own window
         // first of all when it is no longer open.
         const open = words && words.openWindows ? words.openWindows() : [];
@@ -231,7 +319,8 @@ Item {
             const problem = capture.makeFolder(offer.name);
             if (problem.length > 0) {
                 folderProblem.text = problem;
-                choosingFolder = true;
+                closeSheets();
+                showFolders();
                 return;
             }
         }
@@ -275,9 +364,103 @@ Item {
                 id: label
                 Layout.fillWidth: true
                 text: menuRow.text
+                elide: Text.ElideRight
                 font.pixelSize: 14
                 font.weight: Font.Medium
                 color: menuRow.quietRow ? Qt.alpha(Kirigami.Theme.textColor, 0.68) : Kirigami.Theme.textColor
+            }
+            // The choice the note has now.
+            Kirigami.Icon {
+                visible: menuRow.checked
+                source: Qt.resolvedUrl("icons/lucide/check.svg")
+                implicitWidth: 16
+                implicitHeight: 16
+                color: Kirigami.Theme.textColor
+                isMask: true
+            }
+            Item { implicitWidth: 4 }
+        }
+    }
+
+    // A thin line between a list's choices and what it does besides.
+    component SheetLine: Rectangle {
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1
+        Layout.leftMargin: 8
+        Layout.rightMargin: 8
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
+        color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+    }
+
+    // A short list over the note, rising from the button that opened it,
+    // as More's does; placed as it opens (placeSheet).
+    component Sheet: Rectangle {
+        id: sheet
+        // Where its lower edge stands, just above its button.
+        property real reachesTo: 0
+        default property alias rows: sheetRows.data
+        z: 2
+        width: 280
+        height: sheetRows.implicitHeight + 12
+        y: Math.max(12, reachesTo - height)
+        radius: 12
+        // The card's own colour, given where the sheet is placed.
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+        ColumnLayout {
+            id: sheetRows
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 2
+        }
+    }
+
+    // A long list of choices scrolls inside its sheet, six rows tall.
+    component SheetChoices: Flickable {
+        id: choicesFlick
+        default property alias rows: choiceRows.data
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, 6 * 46)
+        contentWidth: width
+        contentHeight: choiceRows.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        ColumnLayout {
+            id: choiceRows
+            width: choicesFlick.width
+            spacing: 2
+        }
+    }
+
+    // A colour to tap in the colour list.
+    component Swatch: QQC2.AbstractButton {
+        id: swatch
+        property color hex
+        property bool chosen: false
+        implicitWidth: 44
+        implicitHeight: 44
+        focusPolicy: Qt.NoFocus
+        Accessible.role: Accessible.RadioButton
+        Accessible.checked: chosen
+        contentItem: Item {
+            Rectangle {
+                anchors.centerIn: parent
+                visible: swatch.chosen
+                width: 34
+                height: 34
+                radius: 17
+                color: "transparent"
+                border.width: 2
+                border.color: Kirigami.Theme.textColor
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 26
+                height: 26
+                radius: 13
+                color: swatch.hex
             }
         }
     }
@@ -319,7 +502,7 @@ Item {
                     objectName: "checklistPad"
                     anchors.fill: parent
                     anchors.leftMargin: 56
-                    anchors.rightMargin: quick.closable ? 48 : 0
+                    anchors.rightMargin: quick.cornerWidth
                     visible: quick.capture.checklist
                     capture: quick.capture
                 }
@@ -328,7 +511,7 @@ Item {
                     id: pageScroll
                     anchors.fill: parent
                     anchors.leftMargin: 52
-                    anchors.rightMargin: quick.closable ? 48 : 0
+                    anchors.rightMargin: quick.cornerWidth
                     visible: !quick.capture.checklist
                     QQC2.TextArea {
                         id: area
@@ -393,22 +576,52 @@ Item {
                     when: touchSelect.selecting
                 }
 
-                // The way out, opposite the colour's dot: it puts the card
-                // away as going back to the work does.
-                IconButton {
-                    objectName: "closeNote"
+                // Opposite the colour's dot: Open as Card and the way out,
+                // which puts the card away as going back to the work does;
+                // in a Card, the way back to the quick card.
+                Row {
+                    id: corner
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.topMargin: 4
-                    visible: quick.closable
-                    glyph: "x"
-                    text: i18n("Close")
-                    tip: i18n("Close (Esc). The note is already kept.")
-                    background: Rectangle {
-                        radius: height / 2
-                        color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                    spacing: 6
+                    visible: quick.closable || quick.asCard
+
+                    IconButton {
+                        objectName: "openAsCard"
+                        visible: quick.closable && !quick.asCard && quick.capture.kept
+                        glyph: "app-window"
+                        text: i18n("Open as Card")
+                        tip: i18n("Open as Card: the note in a window of its own, beside your apps")
+                        background: Rectangle {
+                            radius: height / 2
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                        }
+                        onClicked: quick.cardRequested()
                     }
-                    onClicked: quick.closeRequested()
+                    IconButton {
+                        objectName: "closeNote"
+                        visible: quick.closable && !quick.asCard
+                        glyph: "x"
+                        text: i18n("Close")
+                        tip: i18n("Close (Esc). The note is already kept.")
+                        background: Rectangle {
+                            radius: height / 2
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                        }
+                        onClicked: quick.closeRequested()
+                    }
+                    IconButton {
+                        objectName: "backToQuickNote"
+                        visible: quick.asCard
+                        glyph: "undo-2"
+                        text: i18n("Back to quick note")
+                        background: Rectangle {
+                            radius: height / 2
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                        }
+                        onClicked: quick.backRequested()
+                    }
                 }
 
                 // The note's colour, a dot beside the words; a tap lays the
@@ -424,72 +637,22 @@ Item {
                     focusPolicy: Qt.NoFocus
                     enabled: !quick.capture.readOnly
                     Accessible.name: i18n("Colour")
-                    onClicked: {
-                        quick.choosingColour = !quick.choosingColour;
-                        quick.showingMore = false;
-                    }
+                    onClicked: quick.chooseColour()
                     contentItem: Item {
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 32
+                            height: 32
+                            radius: 16
+                            visible: quick.choosingColour
+                            color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
+                        }
                         Rectangle {
                             anchors.centerIn: parent
                             width: 22
                             height: 22
                             radius: 11
-                            color: quick.capture.hexFor(quick.capture.colour)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    id: colours
-                    objectName: "colours"
-                    visible: quick.choosingColour
-                    anchors.left: colourDot.right
-                    anchors.verticalCenter: colourDot.verticalCenter
-                    width: swatches.implicitWidth + 12
-                    height: 48
-                    radius: 24
-                    color: Qt.rgba(0.1, 0.1, 0.1, 0.85)
-
-                    Row {
-                        id: swatches
-                        anchors.centerIn: parent
-                        Repeater {
-                            model: quick.capture.colours
-                            delegate: QQC2.AbstractButton {
-                                id: swatch
-                                required property var modelData
-                                objectName: "colour-" + modelData.name
-                                readonly property bool chosen: quick.capture.colour === modelData.name
-                                implicitWidth: 44
-                                implicitHeight: 44
-                                focusPolicy: Qt.NoFocus
-                                Accessible.name: modelData.name
-                                Accessible.role: Accessible.RadioButton
-                                Accessible.checked: chosen
-                                onClicked: {
-                                    quick.capture.colour = modelData.name;
-                                    quick.focusText();
-                                }
-                                contentItem: Item {
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        visible: swatch.chosen
-                                        width: 32
-                                        height: 32
-                                        radius: 16
-                                        color: "#F8F8FF"
-                                    }
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 26
-                                        height: 26
-                                        radius: 13
-                                        color: swatch.modelData.hex
-                                        border.width: swatch.chosen ? 2 : 0
-                                        border.color: Qt.rgba(0.1, 0.1, 0.1, 0.85)
-                                    }
-                                }
-                            }
+                            color: quick.trying.length > 0 ? quick.trying : quick.capture.hexFor(quick.capture.colour)
                         }
                     }
                 }
@@ -519,113 +682,6 @@ Item {
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
             }
 
-            // What Remind offers, opened from its glyph.
-            Flow {
-                objectName: "reminderChoices"
-                Layout.fillWidth: true
-                visible: quick.choosingReminder && !quick.pickingTime
-                spacing: 8
-                Repeater {
-                    model: quick.reminderChoices
-                    delegate: Pill {
-                        required property var modelData
-                        objectName: "remind-" + modelData.kind
-                        text: modelData.label
-                        onClicked: quick.remind(modelData)
-                    }
-                }
-            }
-
-            TimePicker {
-                id: timePicker
-                objectName: "timePicker"
-                visible: quick.choosingReminder && quick.pickingTime
-                onPicked: time => {
-                    quick.capture.setRemindAt(time);
-                    quick.choosingReminder = false;
-                    quick.pickingTime = false;
-                    quick.focusText();
-                }
-            }
-
-            Flow {
-                objectName: "folderChoices"
-                Layout.fillWidth: true
-                visible: quick.choosingFolder
-                spacing: 8
-
-                Repeater {
-                    model: quick.capture.folders
-                    delegate: Pill {
-                        required property var modelData
-                        objectName: "folder-" + (modelData.name.length > 0 ? modelData.name : "inbox")
-                        text: modelData.workspace ? i18n("%1 · this workspace", modelData.label) : modelData.label
-                        iconName: modelData.name.length > 0 ? "folder" : "mail-folder-inbox"
-                        checked: modelData.chosen
-                        onClicked: quick.keepIn(modelData.name)
-                    }
-                }
-
-                QQC2.TextField {
-                    id: folderName
-                    objectName: "folderName"
-                    implicitHeight: 44
-                    width: 220
-                    placeholderText: i18n("New folder")
-                    Accessible.name: i18n("New folder")
-                    onAccepted: {
-                        if (text.trim().length > 0) {
-                            quick.newFolder(text);
-                        }
-                    }
-                    background: Rectangle {
-                        radius: 22
-                        color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
-                        border.width: 1
-                        border.color: folderName.activeFocus ? Kirigami.Theme.focusColor : Qt.alpha(Kirigami.Theme.textColor, 0.35)
-                    }
-                    leftPadding: 16
-                    rightPadding: 16
-                }
-
-                QQC2.Label {
-                    id: folderProblem
-                    objectName: "folderProblem"
-                    visible: text.length > 0
-                    height: 44
-                    verticalAlignment: Text.AlignVCenter
-                    color: Kirigami.Theme.negativeTextColor
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-            }
-
-            Flow {
-                objectName: "windowChoices"
-                Layout.fillWidth: true
-                visible: quick.choosingWindow
-                spacing: 8
-
-                Repeater {
-                    model: quick.windows
-                    delegate: Pill {
-                        required property var modelData
-                        required property int index
-                        objectName: "window-" + index
-                        text: modelData.front ? i18n("%1 · in front", quick.windowLabel(modelData)) : quick.windowLabel(modelData)
-                        iconName: "window"
-                        checked: quick.capture.stuck && quick.capture.window === modelData.window && quick.capture.app === modelData.app
-                        onClicked: quick.stickTo(modelData)
-                    }
-                }
-                Pill {
-                    objectName: "dontStick"
-                    text: i18n("Don't stick to a window")
-                    checked: !quick.capture.stuck
-                    onClicked: quick.stickTo(null)
-                }
-            }
-
             // One line under the page: where the note is kept and what it is
             // stuck to, already filled in, then the note's own controls.
             RowLayout {
@@ -636,6 +692,7 @@ Item {
                 spacing: 0
 
                 IconButton {
+                    id: folderChip
                     objectName: "folderChip"
                     glyph: "folder"
                     showText: true
@@ -651,12 +708,12 @@ Item {
                     onClicked: quick.chooseFolder()
                 }
                 IconButton {
+                    id: stuckChip
                     objectName: "stuckChip"
                     glyph: "pin"
-                    // Unstuck, the chip names what a tap on it does; on a
-                    // short line, such as a card in Spread, the pin alone
-                    // says it, with the words on a resting pointer.
-                    showText: quick.capture.stuck || tray.width > 560
+                    // Unstuck, the pin alone, with its words on a resting
+                    // pointer; stuck, the window's name beside it.
+                    showText: quick.capture.stuck
                     horizontalPadding: showText ? 12 : 0
                     text: quick.capture.stuck ? quick.capture.window : i18n("Stick to a window")
                     ink: quick.quiet
@@ -670,10 +727,12 @@ Item {
                     onClicked: quick.chooseWindow()
                 }
 
-                // Kept as it is written: a quiet tick, or why it is not.
+                // Kept as it is written, which says nothing; only why it is
+                // not shows here.
                 RowLayout {
                     objectName: "status"
                     readonly property bool trouble: quick.capture.problem.length > 0 || quick.capture.readOnly
+                    visible: trouble
                     Layout.leftMargin: 8
                     Layout.maximumWidth: tray.width * 0.3
                     spacing: 8
@@ -708,21 +767,6 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                // What the note listens for, while nothing is offered.
-                QQC2.Label {
-                    objectName: "listensHint"
-                    // Shown only where the line has room for it whole; if
-                    // the line is short of room anyway, it gives way first.
-                    visible: quick.offers.length === 0 && tray.width > 760 && !quick.capture.readOnly
-                             && !quick.capture.hasReminder
-                    Layout.rightMargin: 8
-                    Layout.minimumWidth: 0
-                    elide: Text.ElideRight
-                    text: i18n("Write a day or a #folder to get a shortcut")
-                    font.pixelSize: 12
-                    color: Qt.alpha(Kirigami.Theme.textColor, 0.45)
-                }
-
                 // Words selected on the page, to copy with a tap as well as
                 // with Ctrl+C or the right-click menu.
                 IconButton {
@@ -741,6 +785,7 @@ Item {
                     onClicked: quick.toggleChecklist()
                 }
                 IconButton {
+                    id: remindButton
                     objectName: "remind"
                     glyph: "bell"
                     showText: quick.capture.hasReminder
@@ -769,13 +814,14 @@ Item {
                     text: i18n("More")
                     checked: quick.showingMore
                     onClicked: {
-                        quick.choosingColour = false;
-                        if (!quick.showingMore) {
+                        const opening = !quick.showingMore;
+                        quick.closeSheets();
+                        if (opening) {
                             const at = more.mapToItem(quick, more.width, 0);
                             moreMenu.x = Math.max(12, Math.min(quick.width - moreMenu.width - 12, at.x - moreMenu.width));
                             moreMenu.reachesTo = at.y - 6;
+                            quick.showingMore = true;
                         }
-                        quick.showingMore = !quick.showingMore;
                     }
                 }
                 Rectangle {
@@ -867,6 +913,368 @@ Item {
                 onClicked: {
                     quick.showingMore = false;
                     quick.capture.remove();
+                }
+            }
+        }
+    }
+
+    // While a list is open, a tap anywhere else puts it away and goes back to
+    // the words; the tap does nothing else.
+    MouseArea {
+        objectName: "sheetsAway"
+        anchors.fill: parent
+        z: 1
+        visible: quick.choosingFolder || quick.choosingWindow || quick.choosingReminder
+                 || quick.choosingColour || quick.showingMore
+        onPressed: mouse => {
+            mouse.accepted = true;
+            quick.focusText();
+        }
+    }
+
+    // Folder: where the note is kept, the chosen one ticked, and a line to
+    // name a new one.
+    Sheet {
+        id: folderSheet
+        objectName: "folderChoices"
+        visible: quick.choosingFolder
+        width: 300
+        color: quick.surface
+
+        SheetChoices {
+            Repeater {
+                model: quick.capture.folders
+                delegate: MenuRow {
+                    required property var modelData
+                    objectName: "folder-" + (modelData.name.length > 0 ? modelData.name : "inbox")
+                    text: modelData.workspace ? i18n("%1 · this workspace", modelData.label) : modelData.label
+                    glyph: modelData.name.length > 0 ? "lucide/folder.svg" : "lucide/inbox.svg"
+                    checked: modelData.chosen
+                    onClicked: quick.keepIn(modelData.name)
+                }
+            }
+        }
+        SheetLine {}
+        QQC2.TextField {
+            id: folderName
+            objectName: "folderName"
+            Layout.fillWidth: true
+            implicitHeight: 44
+            placeholderText: i18n("New folder")
+            placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.68)
+            Accessible.name: i18n("New folder")
+            font.pixelSize: 14
+            font.weight: Font.Medium
+            leftPadding: 40
+            rightPadding: 12
+            onAccepted: {
+                if (text.trim().length > 0) {
+                    quick.newFolder(text);
+                }
+            }
+            background: Rectangle {
+                radius: 10
+                color: folderName.activeFocus ? Qt.alpha(Kirigami.Theme.textColor, 0.07) : "transparent"
+                border.width: folderName.activeFocus ? 1 : 0
+                border.color: Kirigami.Theme.focusColor
+                Kirigami.Icon {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: Qt.resolvedUrl("icons/lucide/plus.svg")
+                    implicitWidth: 16
+                    implicitHeight: 16
+                    width: 16
+                    height: 16
+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.68)
+                    isMask: true
+                }
+            }
+        }
+        QQC2.Label {
+            id: folderProblem
+            objectName: "folderProblem"
+            visible: text.length > 0
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.bottomMargin: 6
+            wrapMode: Text.Wrap
+            color: Kirigami.Theme.negativeTextColor
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+        }
+    }
+
+    // Pin: the open windows, the one in front named so, and not stuck at
+    // all, ticked while it is so.
+    Sheet {
+        id: windowSheet
+        objectName: "windowChoices"
+        visible: quick.choosingWindow
+        width: 320
+        color: quick.surface
+
+        SheetChoices {
+            Repeater {
+                model: quick.windows
+                delegate: MenuRow {
+                    required property var modelData
+                    required property int index
+                    objectName: "window-" + index
+                    text: modelData.front ? i18n("%1 · in front", quick.windowLabel(modelData)) : quick.windowLabel(modelData)
+                    glyph: "lucide/app-window.svg"
+                    checked: quick.capture.stuck && quick.capture.window === modelData.window && quick.capture.app === modelData.app
+                    onClicked: quick.stickTo(modelData)
+                }
+            }
+        }
+        SheetLine {
+            visible: quick.windows.length > 0
+        }
+        MenuRow {
+            objectName: "dontStick"
+            glyph: "lucide/pin-off.svg"
+            text: i18n("Not stuck to a window")
+            checked: !quick.capture.stuck
+            onClicked: quick.stickTo(null)
+        }
+    }
+
+    // Remind: the times it offers, then a time picked by hand, which turns
+    // the list into the time picker.
+    Sheet {
+        id: remindSheet
+        objectName: "reminderChoices"
+        visible: quick.choosingReminder
+        width: quick.pickingTime ? Math.max(280, timePicker.implicitWidth + 12) : 280
+        color: quick.surface
+        onWidthChanged: if (visible) quick.placeSheet(remindSheet, remindButton, true)
+
+        Repeater {
+            model: quick.pickingTime ? [] : quick.reminderChoices
+            delegate: ColumnLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 2
+                SheetLine {
+                    visible: modelData.kind === "pick"
+                }
+                MenuRow {
+                    objectName: "remind-" + modelData.kind
+                    text: modelData.label
+                    glyph: modelData.kind === "pick" ? "lucide/calendar.svg"
+                         : modelData.kind === "opens" ? "lucide/rotate-ccw.svg" : "lucide/clock.svg"
+                    quietRow: modelData.kind === "pick"
+                    onClicked: quick.remind(modelData)
+                }
+            }
+        }
+        TimePicker {
+            id: timePicker
+            objectName: "timePicker"
+            visible: quick.pickingTime
+            Layout.fillWidth: true
+            onPicked: time => {
+                quick.capture.setRemindAt(time);
+                quick.closeSheets();
+                quick.focusText();
+            }
+        }
+    }
+
+    // Colour: the five, then the person's own with a + to make one; the +
+    // opens a field to drag a ring over, or to be surprised by.
+    Rectangle {
+        id: colourSheet
+        objectName: "colours"
+        visible: quick.choosingColour
+        z: 2
+        x: 8
+        y: 62
+        width: 340
+        height: colourRows.implicitHeight + 16
+        radius: 12
+        color: quick.surface
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+
+        ColumnLayout {
+            id: colourRows
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 2
+
+            QQC2.Label {
+                Layout.leftMargin: 10
+                Layout.topMargin: 4
+                text: i18n("Basics")
+                font.pixelSize: 13
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
+            }
+            Row {
+                Repeater {
+                    model: quick.capture.colours
+                    delegate: Swatch {
+                        required property var modelData
+                        objectName: "colour-" + modelData.name
+                        hex: modelData.hex
+                        chosen: quick.capture.colour === modelData.name
+                        Accessible.name: modelData.name
+                        onClicked: {
+                            quick.capture.colour = modelData.name;
+                            quick.focusText();
+                        }
+                    }
+                }
+            }
+            QQC2.Label {
+                Layout.leftMargin: 10
+                Layout.topMargin: 4
+                text: i18n("Yours")
+                font.pixelSize: 13
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
+            }
+            Row {
+                Repeater {
+                    model: quick.yours
+                    delegate: Swatch {
+                        required property string modelData
+                        required property int index
+                        objectName: "own-" + index
+                        hex: modelData
+                        chosen: quick.capture.colour.toUpperCase() === modelData
+                        Accessible.name: modelData
+                        QQC2.ToolTip.text: i18n("Hold to remove")
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onClicked: {
+                            quick.capture.colour = modelData;
+                            quick.focusText();
+                        }
+                        // A held colour of one's own goes; a note already
+                        // in it keeps it.
+                        onPressAndHold: {
+                            quick.capture.forgetOwnColour(modelData);
+                            quick.yours = quick.capture.ownColours();
+                        }
+                    }
+                }
+                QQC2.AbstractButton {
+                    id: makeColour
+                    objectName: "makeColour"
+                    implicitWidth: 44
+                    implicitHeight: 44
+                    focusPolicy: Qt.NoFocus
+                    Accessible.name: i18n("Make a colour")
+                    QQC2.ToolTip.text: i18n("Make a colour")
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: quick.makingColour = !quick.makingColour
+                    contentItem: Item {
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 28
+                            height: 28
+                            radius: 14
+                            color: quick.makingColour ? Qt.alpha(Kirigami.Theme.textColor, 0.12) : "transparent"
+                            border.width: 1.5
+                            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.5)
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                source: Qt.resolvedUrl("icons/lucide/plus.svg")
+                                color: Kirigami.Theme.textColor
+                                isMask: true
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The field: every hue across, light at the top to deep at the
+            // bottom, painted from fieldColour so the ring's colour is the
+            // colour under it.
+            Item {
+                id: field
+                objectName: "colourField"
+                visible: quick.makingColour
+                Layout.fillWidth: true
+                Layout.preferredHeight: 150
+                Layout.topMargin: 6
+                Layout.leftMargin: 6
+                Layout.rightMargin: 6
+
+                Canvas {
+                    id: fieldPaint
+                    anchors.fill: parent
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.beginPath();
+                        ctx.roundedRect(0, 0, width, height, 10, 10);
+                        ctx.clip();
+                        const step = 3;
+                        for (let x = 0; x < width; x += step) {
+                            for (let y = 0; y < height; y += step) {
+                                ctx.fillStyle = quick.fieldColour(x / width, y / height);
+                                ctx.fillRect(x, y, step, step);
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: ring
+                    objectName: "colourRing"
+                    property real across: 0.5
+                    property real down: 0.3
+                    x: across * field.width - width / 2
+                    y: down * field.height - height / 2
+                    width: 28
+                    height: 28
+                    radius: 14
+                    z: 1
+                    color: quick.trying.length > 0 ? quick.trying : quick.fieldColour(across, down)
+                    border.width: 3
+                    border.color: "#F8F8FF"
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    preventStealing: true
+                    onPressed: mouse => quick.tryColour(mouse.x / width, mouse.y / height)
+                    onPositionChanged: mouse => quick.tryColour(Math.max(0, Math.min(1, mouse.x / width)),
+                                                                Math.max(0, Math.min(1, mouse.y / height)))
+                    onReleased: quick.takeTried()
+                    onCanceled: quick.takeTried()
+                }
+            }
+
+            RowLayout {
+                visible: quick.makingColour
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                IconButton {
+                    objectName: "surprise"
+                    glyph: "dices"
+                    showText: true
+                    text: i18n("Surprise me")
+                    onClicked: quick.surprise()
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                IconButton {
+                    objectName: "keepColour"
+                    glyph: "check"
+                    showText: true
+                    checked: true
+                    text: i18n("Keep it")
+                    onClicked: quick.keepColour()
                 }
             }
         }

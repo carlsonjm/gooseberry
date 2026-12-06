@@ -59,6 +59,7 @@ qt_add_qml_module(gooseberry-screens
         qml/DayStrip.qml
         qml/IconButton.qml
         qml/KeysOnTap.qml
+        qml/NoteWindow.qml
         qml/NoteCard.qml
         qml/Notice.qml
         qml/Pill.qml
@@ -82,7 +83,15 @@ qt_add_qml_module(gooseberry-screens
         qml/icons/lucide/search.svg
         qml/icons/lucide/trash-2.svg
         qml/icons/lucide/triangle-alert.svg
+        qml/icons/lucide/undo-2.svg
         qml/icons/lucide/x.svg
+        qml/icons/lucide/calendar.svg
+        qml/icons/lucide/clock.svg
+        qml/icons/lucide/dices.svg
+        qml/icons/lucide/inbox.svg
+        qml/icons/lucide/pin-off.svg
+        qml/icons/lucide/plus.svg
+        qml/icons/lucide/rotate-ccw.svg
 )
 target_include_directories(gooseberry-screens PUBLIC src/screens)
 # Spelling, as the desktop's own spell checker sees it.

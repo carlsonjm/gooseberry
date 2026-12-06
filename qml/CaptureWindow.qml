@@ -266,6 +266,7 @@ Window {
             surface: card.color
             closable: true
             onBoardRequested: root.allNotes()
+            onCardRequested: root.shell.openAsCard()
             onCloseRequested: {
                 console.info(log, "close button: the card goes away");
                 root.shell.capture.finish();
