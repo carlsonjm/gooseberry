@@ -1270,6 +1270,10 @@ private Q_SLOTS:
         m_capture->setColour(QStringLiteral("#203040"));
         QTRY_COMPARE(page->property("color").value<QColor>(), QColor(QStringLiteral("#203040")));
         QCOMPARE(quick->property("ink").value<QColor>(), QColor(QStringLiteral("#F8F8FF")));
+        // The text cursor is drawn in the ink, not the desktop's accent.
+        type(m_view.get(), QStringLiteral("x"));
+        QTRY_VERIFY(named(QStringLiteral("noteCursor")));
+        QCOMPARE(named(QStringLiteral("noteCursor"))->property("color").value<QColor>(), QColor(QStringLiteral("#F8F8FF")));
         tap(m_view.get(), named(QStringLiteral("colourDot")));
         QVERIFY(named(QStringLiteral("colours"))->property("color").value<QColor>() != QColor(QStringLiteral("#203040")));
         picture(m_view.get(), QStringLiteral("note-dark-paper"));

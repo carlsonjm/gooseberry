@@ -591,6 +591,9 @@ Window {
                             TextEdit {
                                 id: lineWords
                                 objectName: "stuckLine-" + note.modelData.id + "-" + line.index
+                                cursorDelegate: Component {
+                                    InkCursor { ink: "#1A1A1A" }
+                                }
                                 x: line.item ? 26 : 0
                                 width: parent.width - x
                                 anchors.verticalCenter: parent.verticalCenter
@@ -651,6 +654,9 @@ Window {
                 TextEdit {
                     id: body
                     objectName: "stuckWords-" + note.modelData.id
+                    cursorDelegate: Component {
+                        InkCursor { ink: "#1A1A1A" }
+                    }
                     visible: !note.boxes
                     width: words.width
                     height: Math.max(implicitHeight, words.height)

@@ -171,6 +171,9 @@ QQC2.ScrollView {
                 TextEdit {
                     id: input
                     objectName: "lineText"
+                    cursorDelegate: Component {
+                        InkCursor { ink: pad.ink }
+                    }
                     x: row.line.item ? 56 : 20
                     y: 7
                     width: parent.width - x - 20

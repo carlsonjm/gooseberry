@@ -550,6 +550,12 @@ Item {
                     QQC2.TextArea {
                         id: area
                         text: quick.capture.text
+                        cursorDelegate: Component {
+                            InkCursor {
+                                objectName: "noteCursor"
+                                ink: quick.ink
+                            }
+                        }
                         onTextChanged: {
                             if (text !== quick.capture.text) {
                                 quick.capture.text = text;
