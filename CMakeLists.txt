@@ -74,6 +74,9 @@ qt_add_qml_module(gooseberry-screens
         qml/icons/suite/shuffle-pop-out.svg
         qml/icons/suite/shuffle-put-back.svg
         qml/icons/suite/shuffle-close.svg
+        qml/icons/suite/shuffle-minimize.svg
+        qml/icons/suite/shuffle-fullscreen.svg
+        qml/icons/suite/shuffle-restore.svg
         qml/icons/suite/shuffle-stick.svg
         qml/icons/suite/shuffle-more.svg
         qml/icons/suite/shuffle-pin.svg

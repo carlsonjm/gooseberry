@@ -486,6 +486,18 @@ replace defaults and reorder them, so no need to separate new colors added,
 there just has to be at least one, or it then defaults to whatever the shuffle
 color is set to.")
 
+## A note as a Card has no title bar
+
+The Card draws its own top: the note's paper runs to the top edge, with no
+application icon, and a strip along the top holds the Card's controls inside
+the note, in its ink and the suite's window set: Back to quick note, Minimize,
+Full screen, Close. The rest of the strip moves the window as a title bar does,
+through the desktop's own move, so Cards carries it, stacks it and drops it on
+a side as any other window; its edges resize it. Cards places it as an ordinary
+window because it is not one of Shuffle's own surfaces. (The maintainer,
+6 December: "notes as a card does not need a top bar, and we can draw its
+window buttons inside the body? no need for the icon either really".)
+
 ## The quick note is written on paper in its own colour
 
 The quick-note card, and a note opened as a Card, are painted in the note's

@@ -625,7 +625,7 @@ Item {
                     anchors.top: parent.top
                     anchors.topMargin: 4
                     spacing: 6
-                    visible: quick.closable || quick.asCard
+                    visible: quick.closable && !quick.asCard
 
                     IconButton {
                         objectName: "openAsCard"
@@ -650,17 +650,6 @@ Item {
                             color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
                         }
                         onClicked: quick.closeRequested()
-                    }
-                    IconButton {
-                        objectName: "backToQuickNote"
-                        visible: quick.asCard
-                        glyph: "shuffle-put-back"
-                        text: i18n("Back to quick note")
-                        background: Rectangle {
-                            radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
-                        }
-                        onClicked: quick.backRequested()
                     }
                 }
 

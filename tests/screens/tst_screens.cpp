@@ -1758,7 +1758,7 @@ private Q_SLOTS:
         QQuickItem *asCard = itemNamed(card, QStringLiteral("openAsCard"));
         QTRY_VERIFY(asCard->isVisible());
         QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
-        QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote"))->isVisible());
+        QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote")));
         tap(window, asCard);
         QCOMPARE(shell.cards, 1);
 
@@ -1799,8 +1799,8 @@ private Q_SLOTS:
     }
 
     // A note as a Card: an ordinary window named by the note's first line,
-    // with the note's own controls and, in Close's place, the way back to
-    // the quick card.
+    // with no title bar, the note's own controls, and along its top the way
+    // back to the quick card, Minimize, Full screen and Close.
     void noteAsACard()
     {
         m_capture->setText(QStringLiteral("Vet at 3\nOat milk"));
@@ -1826,11 +1826,22 @@ private Q_SLOTS:
         QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("closeNote"))->isVisible());
         QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("openAsCard"))->isVisible());
         QVERIFY(itemNamed(window->contentItem(), QStringLiteral("tray"))->isVisible());
+        // No title bar: the note's paper to the top, and the window's own
+        // controls inside it, at the top right, the way back first.
+        QVERIFY(window->flags() & Qt::FramelessWindowHint);
+        for (const char *name : {"minimizeCard", "fullScreenCard", "closeCard"}) {
+            QQuickItem *control = itemNamed(window->contentItem(), QString::fromLatin1(name));
+            QVERIFY2(control && control->isVisible(), name);
+            QVERIFY(control->mapToScene(QPointF()).x() > back->mapToScene(QPointF()).x());
+            QVERIFY(control->mapToScene(QPointF()).y() < 52);
+        }
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("cardStrip")));
+        QCOMPARE(window->color(), QColor(QStringLiteral("#F2D98A")));
         picture(window, QStringLiteral("note-as-card"));
         tap(window, back);
         QCOMPARE(shell.backToQuick, 1);
-        window->close();
-        QCOMPARE(shell.cardsClosed, 1);
+        tap(window, itemNamed(window->contentItem(), QStringLiteral("closeCard")));
+        QTRY_COMPARE(shell.cardsClosed, 1);
     }
 
     // Opened from a search's Notes, the card comes up as the search goes,
