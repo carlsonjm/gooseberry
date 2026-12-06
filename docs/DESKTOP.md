@@ -168,7 +168,7 @@ dictionary of strings to variants:
 | Method | What it does |
 | --- | --- |
 | `ProtocolVersion() → u` | The version, `1` |
-| `Start() → a{sv}` | Starts a note, stuck to the window in front and kept in the workspace's folder, or resumes the one the last `Start` began and nothing has finished |
+| `Start() → a{sv}` | Starts a note, stuck to nothing and kept in the workspace's folder, or resumes the one the last `Start` began and nothing has finished |
 | `State() → a{sv}` | The note as it is |
 | `SetText(s text) → a{sv}` | Sets the text. Search sends it at each pause, as Gooseberry's card writes; the first text keeps the note |
 | `SetColour(s name) → a{sv}` | One of the five colours; another name is refused |

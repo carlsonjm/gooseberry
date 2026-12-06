@@ -26,9 +26,9 @@ Four places, one set of notes.
 
 1. **Capture.** One tap opens a card in the middle of the screen, the size of
    the desktop's search, with the cursor already in it; with the on-screen
-   keys up it keeps above them. It saves as Robin writes. By default the note
-   is stuck to whatever Robin is working on, and kept in the workspace's
-   folder; one tap changes either. All notes opens the board in its own window.
+   keys up it keeps above them. It saves as Robin writes. The note is kept
+   in the workspace's folder and stuck to nothing; one tap changes either,
+   and sticking it to a window is always Robin's own choice. All notes opens the board in its own window.
    The card stays up while Robin works beside it: reading, selecting and
    copying in other windows leaves it where it is. Its close button, `Esc`,
    or New note again while it is in use puts it away.

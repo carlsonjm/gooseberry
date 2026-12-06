@@ -67,7 +67,7 @@ public:
     Q_INVOKABLE void showBoard();
     // The board as a window, on the place the note sits in, or on Today.
     void showBoardOn(const QString &noteId);
-    // What is in front now, for a note started from the search.
+    // What a new note starts with: the workspace in front, and no window.
     CaptureContext currentContext() const;
     // The windows open now, the one in front first (WindowContext).
     Q_INVOKABLE QVariantList openWindows() const;

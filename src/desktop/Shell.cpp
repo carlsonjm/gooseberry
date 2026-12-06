@@ -84,13 +84,13 @@ Shell::Shell(NoteStore *store, QQmlEngine *engine, QObject *parent)
         m_guest->end();
         setBack({});
     });
-    // On the first tap, before the desktop has said what is in front, a card
-    // still empty takes up the window once it does.
+    // On the first tap, before the desktop has said which workspace is in
+    // front, a card still empty takes up its folder once it does.
     connect(m_context, &WindowContext::firstReported, this, [this] {
         if (m_captureWindow && m_captureWindow->isVisible() && !m_capture->kept() && !m_capture->editing()
             && m_capture->text().isEmpty() && m_capture->window().isEmpty()) {
-            m_capture->startNew(m_context->current());
-            qCDebug(DESKTOP) << "the empty card takes up the window in front:" << m_capture->window();
+            m_capture->startNew(currentContext());
+            qCDebug(DESKTOP) << "the empty card takes up the workspace in front";
         }
     });
     // The card stays up beside the work: another window coming to the front
@@ -422,8 +422,8 @@ void Shell::showCapture()
 
 void Shell::showCaptureWith(const QString &text, const QString &back, const QDateTime &remind)
 {
-    const CaptureContext context = m_context->current();
-    qCDebug(DESKTOP) << "capture: window" << context.window << "app" << context.app << "workspace" << context.workspace;
+    const CaptureContext context = currentContext();
+    qCDebug(DESKTOP) << "capture: workspace" << context.workspace;
     m_capture->startNew(context);
     // After the note before has been finished, which takes its way back.
     setBack(back);
@@ -459,7 +459,12 @@ void Shell::newNoteIn(const QString &placeKey)
 
 CaptureContext Shell::currentContext() const
 {
-    return m_context->current();
+    // A new note is stuck to nothing: sticking it to a window is the
+    // person's own choice, with Stick to, or the + on a window's notes.
+    CaptureContext context = m_context->current();
+    context.window.clear();
+    context.app.clear();
+    return context;
 }
 
 QVariantList Shell::openWindows() const

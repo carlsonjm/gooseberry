@@ -40,8 +40,8 @@ somewhere else instead.
 
 1. Over a document, hold Gooseberry and tap New note. The card opens in the
    middle of the screen with the cursor in the note and the on-screen keys up,
-   the whole card above the keys and every control reachable; Stuck to names
-   the document. Tap Gooseberry: the board opens as an ordinary window.
+   the whole card above the keys and every control reachable; the note is stuck to
+   nothing, and Stick to a window lists the document first. Tap Gooseberry: the board opens as an ordinary window.
 2. Type one letter and nothing else, then tap the card's close button. Open
    the board: the note is there under Today.
 3. Write a note, choose a colour and a folder, and finish it. Each choice is

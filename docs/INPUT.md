@@ -80,7 +80,8 @@ of its text and closed goes to the desktop's trash.
 
 One line sits under the note, already filled in: the folder the note is kept
 in, then the window it is stuck to, each as quiet words with its glyph. A new note is kept
-in the workspace's folder, or Inbox, and stuck to the window in front.
+in the workspace's folder, or Inbox, and stuck to nothing until you choose a
+window; one started from a window's + is stuck to that window.
 
 | Input | What happens |
 | --- | --- |

@@ -242,9 +242,12 @@ back on it when that document opens again. Moving a note to another folder
 keeps it stuck. A folder can be made on the board before any workspace or
 window exists, lasts until it is removed, even empty, and removing it sends its
 notes to Inbox. A workspace can be given a folder, and notes written there go
-into it. The quick note shows both answers, already filled in: the folder,
-and the window in front, with a list of the open windows a tap away.
-(The maintainer, 7 October.) This replaces "A project is named once" of
+into it. The quick note shows both answers: the folder, already filled in,
+and Stick to a window, with the open windows a tap away, the one in front
+first. A new note starts stuck to nothing, so sticking is a deliberate choice
+and never a step to undo; only a note started from a window's own + starts
+stuck to it. (The maintainer, 7 October; 6 December: no longer stuck to the
+window in front by default.) This replaces "A project is named once" of
 4 October.
 
 Folders are one level deep and are real folders on disk, so a file manager and
