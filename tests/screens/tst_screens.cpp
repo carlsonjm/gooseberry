@@ -1486,6 +1486,43 @@ private Q_SLOTS:
         QVERIFY(!pad->isVisible());
     }
 
+    // A checklist always has its title line: started on an empty note, the
+    // cursor waits in the first box under an empty title; one line written
+    // first becomes the title; a list starting with an item offers Title.
+    void checklistKeepsATitle()
+    {
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QVERIFY(m_capture->checklist());
+        QQuickItem *pad = named(QStringLiteral("checklistPad"));
+        QTRY_VERIFY(pad->isVisible());
+        QQuickItem *first = itemNamed(itemNamed(pad, QStringLiteral("line-1")), QStringLiteral("lineText"));
+        QTRY_VERIFY(first && first->hasActiveFocus());
+        QVERIFY(!itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("tick"))->isVisible());
+        type(m_view.get(), QStringLiteral("milk"));
+        picture(m_view.get(), QStringLiteral("note-checklist-title"));
+        tap(m_view.get(), itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("lineText")));
+        type(m_view.get(), QStringLiteral("Groceries"));
+        m_capture->flush();
+        QCOMPARE(m_store->note(m_capture->noteId())->text, QStringLiteral("Groceries\n- [ ] milk"));
+
+        // A list that starts with an item: Title on top adds the line.
+        m_capture->setText(QStringLiteral("- [ ] eggs"));
+        QQuickItem *addTitle = itemNamed(pad, QStringLiteral("addTitle"));
+        QTRY_VERIFY(addTitle->isVisible());
+        tap(m_view.get(), addTitle);
+        QTRY_COMPARE(m_capture->text(), QStringLiteral("\n- [ ] eggs"));
+        QTRY_VERIFY(itemNamed(itemNamed(pad, QStringLiteral("line-0")), QStringLiteral("lineText"))->hasActiveFocus());
+        QVERIFY(!addTitle->isVisible());
+
+        // One line written first becomes the title, a box waiting under it.
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QVERIFY(!m_capture->checklist());
+        m_capture->setText(QStringLiteral("Hardware store"));
+        tap(m_view.get(), named(QStringLiteral("checklist")));
+        QCOMPARE(m_capture->text(), QStringLiteral("Hardware store\n- [ ] "));
+        QTRY_VERIFY(itemNamed(itemNamed(pad, QStringLiteral("line-1")), QStringLiteral("lineText"))->hasActiveFocus());
+    }
+
     // More holds what a kept note rarely needs: Copy all, Pin, Tuck away
     // and Remove. Before the first letter there is nothing to act on.
     void moreOnlyForAKeptNote()

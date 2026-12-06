@@ -122,6 +122,8 @@ public:
     Q_INVOKABLE void setLineChecked(int line, bool checked);
     Q_INVOKABLE void addItemAfter(int line);
     Q_INVOKABLE void removeLine(int line);
+    // A checklist that starts with an item gets an empty title line on top.
+    Q_INVOKABLE void addTitleLine();
 
     // A new, empty note, stuck to the window in front when there is one and
     // kept in the workspace's folder, or Inbox. Nothing is kept until it has

@@ -57,14 +57,25 @@ QString from(const QString &text)
     while (!raw.isEmpty() && raw.last().trimmed().isEmpty()) {
         raw.removeLast();
     }
+    // A checklist always has its title line on top: empty, ready to be
+    // written in or left, with the first box under it; a single line
+    // written already is the title, with an empty box under it.
     if (raw.isEmpty()) {
-        return QStringLiteral("- [ ] ");
+        return QStringLiteral("\n- [ ] ");
     }
     int withWords = 0;
     for (const QString &line : std::as_const(raw)) {
         withWords += line.trimmed().isEmpty() ? 0 : 1;
     }
-    bool headingKept = withWords < 2;
+    if (withWords < 2) {
+        for (const QString &line : std::as_const(raw)) {
+            if (!line.trimmed().isEmpty()) {
+                return line.trimmed() + QStringLiteral("\n- [ ] ");
+            }
+        }
+        return QStringLiteral("\n- [ ] ");
+    }
+    bool headingKept = false;
     for (QString &line : raw) {
         if (line.trimmed().isEmpty()) {
             continue;
@@ -76,6 +87,15 @@ QString from(const QString &text)
         line = QStringLiteral("- [ ] ") + line.trimmed();
     }
     return raw.join(QLatin1Char('\n'));
+}
+
+QString withTitleLine(const QString &text)
+{
+    const QList<ChecklistLine> all = lines(text);
+    if (all.isEmpty() || !all.constFirst().item) {
+        return text;
+    }
+    return QLatin1Char('\n') + text;
 }
 
 QString toPlain(const QString &text)

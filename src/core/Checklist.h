@@ -22,9 +22,12 @@ QList<ChecklistLine> lines(const QString &text);
 bool contains(const QString &text);
 
 // The text as a checklist: with more than one line the first stays as the
-// list's heading, and every other line with words becomes an item. An empty
-// text becomes one empty item.
+// list's heading, and every other line with words becomes an item. One line
+// becomes the heading with an empty item under it; an empty text becomes an
+// empty heading with an empty item under it, so a title is always there.
 QString from(const QString &text);
+// The text with an empty heading put on top, when it starts with an item.
+QString withTitleLine(const QString &text);
 // The text with every item's marker taken away.
 QString toPlain(const QString &text);
 

@@ -285,8 +285,8 @@ private Q_SLOTS:
     {
         QCOMPARE(Checklist::from(QStringLiteral("Groceries\ncoffee\noats\n")),
                  QStringLiteral("Groceries\n- [ ] coffee\n- [ ] oats"));
-        QCOMPARE(Checklist::from(QStringLiteral("coffee")), QStringLiteral("- [ ] coffee"));
-        QCOMPARE(Checklist::from(QString()), QStringLiteral("- [ ] "));
+        QCOMPARE(Checklist::from(QStringLiteral("Groceries")), QStringLiteral("Groceries\n- [ ] "));
+        QCOMPARE(Checklist::from(QString()), QStringLiteral("\n- [ ] "));
         const QString list = QStringLiteral("Groceries\n- [ ] coffee\n* [X] oats\n- [ ] lemons");
         QVERIFY(Checklist::contains(list));
         const auto lines = Checklist::lines(list);

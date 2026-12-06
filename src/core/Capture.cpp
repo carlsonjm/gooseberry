@@ -291,6 +291,17 @@ void Capture::addItemAfter(int line)
     setTextNow(Checklist::withItemAfter(m_note.text, line));
 }
 
+void Capture::addTitleLine()
+{
+    if (readOnly()) {
+        return;
+    }
+    const QString text = Checklist::withTitleLine(m_note.text);
+    if (text != m_note.text) {
+        setTextNow(text);
+    }
+}
+
 void Capture::removeLine(int line)
 {
     setTextNow(Checklist::withoutLine(m_note.text, line));

@@ -544,7 +544,11 @@ Window {
                             required property bool checked
                             required property int index
                             width: boxList.width
-                            height: Math.max(item ? 30 : 0, lineWords.implicitHeight + (item ? 8 : 4))
+                            // An empty title stays out of the way while the
+                            // note is read, and says Title while typed on.
+                            readonly property bool emptyTitle: !item && index === 0 && lineText.length === 0
+                            visible: !emptyTitle || note.writing
+                            height: visible ? Math.max(item ? 30 : 0, lineWords.implicitHeight + (item ? 8 : 4)) : 0
 
                             readonly property bool typing: lineWords.activeFocus
                             function focusAt(at) {
@@ -632,6 +636,12 @@ Window {
                                 KeysOnTap {
                                     anchors.fill: parent
                                     target: lineWords
+                                }
+                                Text {
+                                    visible: line.emptyTitle && lineWords.text.length === 0
+                                    text: i18n("Title")
+                                    color: Qt.rgba(0.1, 0.1, 0.1, 0.4)
+                                    font: lineWords.font
                                 }
                             }
                         }
