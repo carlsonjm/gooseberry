@@ -86,6 +86,9 @@ public:
     Q_INVOKABLE void write(const QString &noteId);
     Q_INVOKABLE void setWritingText(const QString &text);
     Q_INVOKABLE void stopWriting();
+    // The notes open as Cards of their own: not drawn over any window while
+    // they are, so a note is never shown twice, once over its Card.
+    void setOpenAsCards(const QStringList &noteIds);
     // A checklist typed on keeps its boxes: a line's words changed, a new
     // item after a line (Return), an empty line taken away (Backspace).
     Q_INVOKABLE void setWritingLine(int line, const QString &text);
@@ -199,6 +202,7 @@ private:
     QVariantList m_shownNotes;
     // The note typed on, the window it is typed on over, and what keeps it.
     QString m_writingId;
+    QStringList m_asCards;
     QString m_writingKey;
     QVariantMap m_writingShown;
     Capture *m_writer = nullptr;

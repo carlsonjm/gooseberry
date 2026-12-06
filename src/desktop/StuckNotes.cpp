@@ -114,6 +114,9 @@ QVariantList StuckNotes::currentShownNotes() const
         notes = StuckWindows::keptInOrder(notes, order);
     }
     for (const Note &note : std::as_const(notes)) {
+        if (m_asCards.contains(note.id)) {
+            continue;
+        }
         const bool writing = note.id == m_writingId && !m_writingShown.isEmpty();
         const QString text = writing ? m_writingShown.value(QStringLiteral("text")).toString() : note.text;
         // A checklist shows its lines with boxes to tick, as the card does.
@@ -329,6 +332,18 @@ bool StuckNotes::endWriting()
     // no words goes to the trash, as there.
     m_writer->finish();
     return true;
+}
+
+void StuckNotes::setOpenAsCards(const QStringList &noteIds)
+{
+    if (noteIds == m_asCards) {
+        return;
+    }
+    m_asCards = noteIds;
+    if (m_asCards.contains(m_writingId)) {
+        stopWriting();
+    }
+    refresh();
 }
 
 void StuckNotes::write(const QString &noteId)

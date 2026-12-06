@@ -506,6 +506,7 @@ void Shell::openCardOn(const QString &id)
         capture->setParent(window);
         connect(qApp, &QGuiApplication::commitDataRequest, capture, &Capture::flush);
         m_cards.insert(id, window);
+        m_stuck->setOpenAsCards(m_cards.keys());
     }
     window->show();
     window->raise();
@@ -530,6 +531,7 @@ void Shell::cardClosed(QObject *card)
         return;
     }
     QPointer<QQuickWindow> window = m_cards.take(id);
+    m_stuck->setOpenAsCards(m_cards.keys());
     if (auto *capture = window->property("capture").value<Capture *>()) {
         capture->flush();
     }
