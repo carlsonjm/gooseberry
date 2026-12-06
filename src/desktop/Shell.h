@@ -114,6 +114,8 @@ private:
     QQuickWindow *boardWindow();
     QQuickWindow *create(const QString &name);
     void raiseCard();
+    // Lets presses through to the work everywhere but on the card.
+    void pressOnlyOnCard();
 
     NoteStore *m_store;
     QQmlEngine *m_engine;

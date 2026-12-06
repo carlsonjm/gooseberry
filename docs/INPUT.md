@@ -6,7 +6,7 @@ below is built.
 | Task | Touch | Keyboard |
 | --- | --- | --- |
 | Capture a note | Hold Gooseberry, then tap New note | None yet |
-| Finish a note | Tap the work around the card | `Esc` |
+| Put the note away | Tap its close button | `Esc` |
 | Keep a note in a folder | Tap the folder's name | None yet |
 | Stick a note to a window | Tap the window's name, or Stick to a window | None yet |
 | Start a folder | Tap New folder on the board | None yet |
@@ -40,13 +40,17 @@ All notes.
 A desktop's search can host the quick note itself, drawn in its own window and
 kept by Gooseberry (`DESKTOP.md`).
 
-## Finish a note
+## Put the note away
 
 | Input | What happens |
 | --- | --- |
-| Tap the work around the card | The card goes away. The note is already kept; there is nothing to confirm. |
-| Go to another window | The same. |
+| Tap its close button | The card goes away. The note is already kept; there is nothing to confirm. |
+| Tap New note, or Shuffle's Notes button, while writing in the card | The same. |
 | Press `Esc` | The same; with colours, choices or More open on the note, the first `Esc` closes them. On a note opened from Search's Notes, it goes back there. |
+| Tap or type in another window | The card stays up, the note as it was, and that window takes the keyboard. Selecting and copying there leave the card alone. |
+| Tap the card | The note takes the keyboard again, ready to type. |
+| Tap New note, or Shuffle's Notes button, while working in another window | The card comes forward, ready to type, on the same note. |
+| In Spread, tap a card | The quick note goes with Spread, kept. |
 
 With the on-screen keys up, the card rises only as far as it must to stay
 above them, then shortens; what does not fit scrolls. It returns as the keys go

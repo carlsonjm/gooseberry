@@ -297,8 +297,9 @@ notes as glyphs, each named when a pointer rests on it, with "Write a day or a
 when once a reminder is set. More holds what a kept note rarely needs: Copy
 all, Pin, Tuck away and Remove. One note is pinned at a time, and the
 desktop's panel keeps it in sight beside a dot that starts a quick note. There
-is no Done: a close button at the page's top right, going back to the work, or
-`Esc` puts the card away, and `Esc` first closes whatever is open on the note.
+is no Done: a close button at the page's top right or `Esc` puts the card
+away, and `Esc` first closes whatever is open on the note (see "The quick note
+stays up beside the work").
 Floating, the card is the size Search floats at on every display, 840 by at
 most 704, trimmed only by a smaller screen. Sizes and spacing come from the
 suite's visual language. (The maintainer, 17 October: "Listens", after first
@@ -386,8 +387,8 @@ beside it, and a desk of folder stacks and windows with their notes.
 ## The quick-note card is a surface of the desktop's own
 
 The card is drawn on a layer of the desktop's own, across the room the panels
-leave: it takes the keyboard with the cursor in the note, and a tap on the work
-around it puts it away. No window is moved. The layer is the one below the
+leave: it takes the keyboard with the cursor in the note, and only the card
+takes presses, so the work around it stays in reach. No window is moved. The layer is the one below the
 on-screen keys, so they stay above the card and take their own touches. On a
 desktop without such layers it is an ordinary window kept above the others.
 The layer asks to be a utility surface, so the window manager's own animation
@@ -400,13 +401,31 @@ away. Only its opacity and place move, so a display that draws fewer frames
 shows the same motion in fewer steps. For its first second the card asks
 for the keyboard back if it loses it: opened from a search's Notes, it comes
 up as the search goes, and the desktop can hand the keyboard to the window
-under them, which would otherwise read as the person going back to the work
-and put the note away before it is seen. This is engineering's choice.
+under them, which would otherwise read as the person turning to the work.
+This is engineering's choice.
 
 Rejected: an ordinary window, which the window manager places where it
 chooses; a panel widget, which exists only where a panel holds it; and the
 layer above the keys, where a surface opened after them covers them and takes
 every touch meant for them, as the desktop's search found.
+
+## The quick note stays up beside the work
+
+The quick-note card stays on screen while the person works in other windows,
+so they can read, select and copy there and write in the note without opening
+it again. Presses beside the card reach the windows under it, and the keyboard
+goes where the person presses: to the work, or back to the note. It is put away
+only on purpose: its close button, `Esc`, or the Notes button or New note
+again while the card is in use; pressed while the person is working elsewhere,
+the same button brings the card forward with the note as it was. In Kadunce's
+Spread, where the card holds Spread's centre, it still goes with Spread.
+(The maintainer, 5 December: Notes as a working surface rather than an
+overlay.) This replaces the card going away at a tap on the work or when
+another window came to the front.
+
+Rejected: a dimmed backdrop behind the card, which would keep the work out of
+reach; and making the card an ordinary window, which the window manager places
+where it chooses and which would lose the card's look.
 
 ## With the keys up the card stops a gutter below the Context Bar
 

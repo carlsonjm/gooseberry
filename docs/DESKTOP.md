@@ -71,7 +71,7 @@ The card asks with `beginCompanionGuest(its unique bus name, "/CompanionGuest",
 | --- | --- |
 | `dismissGuest()` | Another guest took the centre: the card closes, the note kept. Nothing is asked back |
 
-A card that closes on its own, by a tap outside, Esc or All notes, calls
+A card that closes on its own, by Esc, its close button, All notes, or a card chosen in Spread, calls
 `endLauncherGuest()` once.
 
 **All notes.** In Spread, over an Active card and without Kadunce alike, All

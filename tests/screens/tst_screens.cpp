@@ -1464,27 +1464,28 @@ private Q_SLOTS:
         QTest::keyClick(window, Qt::Key_Escape);
         QCOMPARE(finished.count(), 1);
 
-        // A tap on the card is the card's; a tap beside it puts it away.
+        // A tap on the card is the card's, and a tap beside it, on the work,
+        // leaves it up: it is put away on purpose only.
         QMetaObject::invokeMethod(window, "open");
         QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(int(card->x()) + 120, int(card->y()) + 36));
         QCOMPARE(finished.count(), 1);
         QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(60, 60));
-        QCOMPARE(finished.count(), 2);
+        QCOMPARE(finished.count(), 1);
+        QVERIFY(window->property("shown").toBool());
 
-        // Its close button, at the page's top right, puts it away too.
-        QMetaObject::invokeMethod(window, "open");
+        // Its close button, at the page's top right, puts it away.
         QQuickItem *close = itemNamed(card, QStringLiteral("closeNote"));
         QTRY_VERIFY(close->isVisible());
         QVERIFY(close->width() >= 44 && close->height() >= 44);
         QVERIFY(close->mapToItem(card, QPointF()).x() > card->width() - 80);
         tap(window, close);
-        QCOMPARE(finished.count(), 3);
+        QCOMPARE(finished.count(), 2);
     }
 
     // Opened from a search's Notes, the card comes up as the search goes,
     // and the desktop may hand the keyboard back to the window under them:
     // the card asks for it back and stays. Once it has settled, the keyboard
-    // moving elsewhere is the person going back to the work, and it goes.
+    // moving elsewhere is the person working beside it, and it stays up.
     void cardKeepsTheKeyboardAsItOpens()
     {
         Places places(m_store.get());
@@ -1511,8 +1512,11 @@ private Q_SLOTS:
 
         QTest::qWait(1100);
         work.requestActivate();
-        QTRY_COMPARE(finished.count(), 1);
-        QVERIFY(!window->property("shown").toBool());
+        QTRY_VERIFY(work.isActive());
+        QTest::qWait(200);
+        QCOMPARE(finished.count(), 0);
+        QVERIFY(window->property("shown").toBool());
+        QVERIFY(window->isVisible());
     }
 
     void boardGathersAndActs()

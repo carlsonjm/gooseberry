@@ -8,10 +8,12 @@ import org.kde.kirigami as Kirigami
 // at most 704, trimmed only by a smaller screen. With the on-screen keys up the card
 // rises only as far as it must to stay above them, then shortens. All notes
 // opens the board as Gooseberry's own window and the card goes. A note opened
-// here from a search's Notes has a bar on top leading back there. A tap
-// outside the card, its close button or Esc puts it away; the note is
-// already kept. In Kadunce's
-// Spread the card is drawn where Kadunce gives it Spread's centre.
+// here from a search's Notes has a bar on top leading back there. The card
+// stays up while the person works around it: presses beside it reach the
+// work (Shell::pressOnlyOnCard), and the keyboard goes where they press. Only
+// its close button, Esc, or Notes' own button while the card is in use puts
+// it away; the note is already kept. In Kadunce's Spread the card is drawn
+// where Kadunce gives it Spread's centre, and goes with Spread.
 Window {
     id: root
 
@@ -159,20 +161,6 @@ Window {
         onTriggered: root.visible = false
     }
 
-    // The work around the card: a tap there puts the card away.
-    Item {
-        id: around
-        anchors.fill: parent
-        TapHandler {
-            onTapped: event => {
-                const point = card.mapFromItem(around, event.position.x, event.position.y);
-                if (!card.contains(point)) {
-                    root.shell.capture.finish();
-                }
-            }
-        }
-    }
-
     Rectangle {
         id: card
         objectName: "card"
@@ -277,21 +265,21 @@ Window {
     // that goes: a search's Notes closes as the note comes up here, and the
     // desktop hands the keyboard back to the window under it. For that
     // moment a lost keyboard is asked back rather than taken as the person
-    // going back to the work.
+    // turning to the work.
     Timer {
         id: settling
         interval: 1000
     }
 
-    // Where the desktop moves the keyboard elsewhere, the card goes away
-    // with it, as when going back to the work.
+    // Where the keyboard moves to the work, the card stays up beside it, the
+    // note as it was. In Spread it goes with Spread, whose centre it held.
     onActiveChanged: {
         if (active || !shown) {
             return;
         }
         if (settling.running) {
             requestActivate();
-        } else {
+        } else if (asGuest) {
             shell.capture.finish();
         }
     }

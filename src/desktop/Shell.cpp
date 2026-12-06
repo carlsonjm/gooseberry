@@ -89,12 +89,16 @@ Shell::Shell(NoteStore *store, QQmlEngine *engine, QObject *parent)
             qCDebug(DESKTOP) << "the empty card takes up the window in front:" << m_capture->window();
         }
     });
+    // The card stays up beside the work: another window coming to the front
+    // leaves it where it is. Only in Spread, where it holds Spread's centre
+    // for as long as Spread is shown, does it go with the work.
     connect(m_context, &WindowContext::workChanged, this, [this] {
-        if (m_captureWindow && m_captureWindow->isVisible()) {
-            qCDebug(DESKTOP) << "another window came to the front: the card goes away";
+        if (m_captureWindow && m_captureWindow->isVisible() && m_guest->active()) {
+            qCDebug(DESKTOP) << "another window came to the front from Spread: the card goes away";
             m_capture->finish();
         }
     });
+    connect(m_guest, &SpreadGuest::changed, this, &Shell::pressOnlyOnCard);
     // A session ending asks for unsaved work first.
     connect(qApp, &QGuiApplication::commitDataRequest, m_capture, &Capture::flush);
 }
@@ -235,6 +239,19 @@ void Shell::handle(const QStringList &arguments)
         return;
     }
     if (parser.isSet(capture)) {
+        // The card stays up while the work goes on, so its button is also
+        // the way back to it: up and not in use, it comes forward with the
+        // note as it was; in use, the button puts it away.
+        if (m_captureWindow && m_captureWindow->isVisible() && m_captureWindow->property("shown").toBool()) {
+            if (m_captureWindow->isActive()) {
+                qCDebug(DESKTOP) << "the button again, on the card in use: the card goes away";
+                m_capture->finish();
+            } else {
+                qCDebug(DESKTOP) << "the button again, from the work: the card comes forward";
+                raiseCard();
+            }
+            return;
+        }
         showCapture();
         return;
     }
@@ -293,7 +310,9 @@ QQuickWindow *Shell::captureWindow()
         // The whole display, as the desktop's search covers it, so Kadunce's
         // places for the card are taken as they are given.
         layer->setExclusiveZone(-1);
-        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
+        // The keyboard goes where the person presses, so the work around the
+        // card can be typed in while the card stays up (raiseCard).
+        layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
         layer->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);
         // KWin makes a layer surface of a scope it does not know a normal
         // window, which its open and close animation zooms from four fifths
@@ -305,7 +324,33 @@ QQuickWindow *Shell::captureWindow()
     } else {
         m_captureWindow->setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
     }
+    // Presses land on the card alone; around it they reach the work.
+    if (auto *card = m_captureWindow->property("card").value<QQuickItem *>()) {
+        for (auto change : {&QQuickItem::xChanged, &QQuickItem::yChanged, &QQuickItem::widthChanged, &QQuickItem::heightChanged}) {
+            connect(card, change, this, &Shell::pressOnlyOnCard);
+        }
+    }
+    pressOnlyOnCard();
     return m_captureWindow;
+}
+
+void Shell::pressOnlyOnCard()
+{
+    if (!m_captureWindow || m_guest->active()) {
+        // In Spread the guest keeps presses to the place Kadunce gave.
+        return;
+    }
+    auto *card = m_captureWindow->property("card").value<QQuickItem *>();
+    if (!card) {
+        return;
+    }
+    // The card stands straight on the window's content, so its own place is
+    // its place on the window; the few pixels it rises as it fades in are
+    // not followed.
+    const QRect rect(qRound(card->x()), qRound(card->y()), qRound(card->width()), qRound(card->height()));
+    // An empty mask would take every press; one pixel in the corner takes
+    // none that matter.
+    m_captureWindow->setMask(rect.isEmpty() ? QRegion(0, 0, 1, 1) : QRegion(rect));
 }
 
 QQuickWindow *Shell::boardWindow()
@@ -326,9 +371,14 @@ void Shell::raiseCard()
         // In Kadunce's Spread the card holds its centre, on Kadunce's display.
         const bool guest = m_guest->begin(window);
         if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) {
-            LayerShellQt::Window::get(window)->setScreenConfiguration(
-                guest ? LayerShellQt::Window::ScreenFromQWindow : LayerShellQt::Window::ScreenFromCompositor);
+            auto *layer = LayerShellQt::Window::get(window);
+            layer->setScreenConfiguration(guest ? LayerShellQt::Window::ScreenFromQWindow : LayerShellQt::Window::ScreenFromCompositor);
+            // In Spread the card keeps the keyboard, as Spread's centre does;
+            // beside the work, the keyboard follows the person's press.
+            layer->setKeyboardInteractivity(guest ? LayerShellQt::Window::KeyboardInteractivityExclusive
+                                                  : LayerShellQt::Window::KeyboardInteractivityOnDemand);
         }
+        pressOnlyOnCard();
     }
     if (!QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) {
         QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
