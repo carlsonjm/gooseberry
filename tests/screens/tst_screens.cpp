@@ -616,9 +616,9 @@ private Q_SLOTS:
         QVERIFY(milk && milk->isVisible());
         picture(window, QStringLiteral("stuck-checklist"));
         tap(window, milk);
-        QCOMPARE(stuck.ticked, QStringList{QStringLiteral("n1:1:true")});
+        QCOMPARE(stuck.ticked, QStringList{QStringLiteral("n1:1:1")});
         tap(window, itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2")));
-        QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:false"));
+        QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:0"));
         QVERIFY(stuck.written.isEmpty());
     }
 
