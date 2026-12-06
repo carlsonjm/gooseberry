@@ -53,7 +53,12 @@ Item {
     signal cardRequested()
     signal backRequested()
     // What the top right holds, for the words to keep clear of.
-    readonly property real cornerWidth: corner.visible ? corner.width + 4 : 0
+    // On the quick card, as on a Card, a strip along the top holds the
+    // colour at its left and Open as Card and Close at its right, and the
+    // words start under it at the page's edge.
+    readonly property real stripHeight: closable && !asCard ? 48 : 0
+    readonly property real cornerWidth: corner.visible && stripHeight === 0 ? corner.width + 4 : 0
+    readonly property bool topStrip: stripHeight > 0 || asCard
 
     readonly property alias editor: area
     // The spelling of the words being written, on the page or a checklist's
@@ -522,6 +527,8 @@ Item {
             Rectangle {
                 id: page
                 objectName: "page"
+                // Where the words start, under the strip when there is one.
+                readonly property real textTop: quick.stripHeight
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 96
@@ -537,16 +544,19 @@ Item {
                     anchors.fill: parent
                     // In a Card the colour sits in the top corner, so the words
                     // keep no room for it.
-                    anchors.leftMargin: quick.asCard ? 12 : 56
+                    anchors.leftMargin: quick.topStrip ? 12 : 56
+                    anchors.topMargin: quick.stripHeight
                     anchors.rightMargin: quick.cornerWidth
                     visible: quick.capture.checklist
                     capture: quick.capture
+                    ink: quick.ink
                 }
 
                 QQC2.ScrollView {
                     id: pageScroll
                     anchors.fill: parent
-                    anchors.leftMargin: quick.asCard ? 8 : 52
+                    anchors.leftMargin: quick.topStrip ? 8 : 52
+                    anchors.topMargin: quick.stripHeight
                     anchors.rightMargin: quick.cornerWidth
                     visible: !quick.capture.checklist
                     QQC2.TextArea {
@@ -565,8 +575,8 @@ Item {
                         }
                         readOnly: quick.capture.readOnly
                         placeholderText: i18n("Write it down…")
-                        placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.45)
-                        color: Kirigami.Theme.textColor
+                        placeholderTextColor: Qt.alpha(quick.ink, 0.5)
+                        color: quick.ink
                         wrapMode: TextEdit.Wrap
                         textFormat: TextEdit.PlainText
                         font.pixelSize: 20
@@ -685,8 +695,9 @@ Item {
                             width: 22
                             height: 22
                             radius: 11
-                            color: quick.trying.length > 0 ? quick.trying : quick.capture.hexFor(quick.capture.colour)
-                            // On its own colour's paper, the dot keeps an edge.
+                            // A shade deeper than the paper, so it reads as the
+                            // colour itself and not as a box to tick.
+                            color: quick.lightPaper ? Qt.darker(quick.paper, 1.18) : Qt.lighter(quick.paper, 1.35)
                             border.width: 2
                             border.color: Qt.alpha(quick.ink, 0.55)
                         }

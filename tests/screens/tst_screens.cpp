@@ -1758,6 +1758,14 @@ private Q_SLOTS:
         QQuickItem *asCard = itemNamed(card, QStringLiteral("openAsCard"));
         QTRY_VERIFY(asCard->isVisible());
         QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
+        // As on a Card: the colour in the top-left corner, across from Open
+        // as Card and Close, and the words starting under them at the page's
+        // edge, so the colour never reads as a box beside the title.
+        QQuickItem *dot = itemNamed(card, QStringLiteral("colourDot"));
+        QQuickItem *words = itemNamed(card, QStringLiteral("page"));
+        QVERIFY(dot->mapToItem(words, QPointF()).x() < 8);
+        QVERIFY(qAbs(dot->mapToItem(card, QPointF()).y() - asCard->mapToItem(card, QPointF()).y()) < 1);
+        QCOMPARE(words->property("textTop").toReal(), 48.0);
         QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote")));
         tap(window, asCard);
         QCOMPARE(shell.cards, 1);

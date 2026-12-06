@@ -11,7 +11,7 @@ QQC2.ScrollView {
     id: pad
 
     required property QtObject capture
-    readonly property color ink: Kirigami.Theme.textColor
+    property color ink: Kirigami.Theme.textColor
     readonly property var lines: capture.lines
     // The line being written in, and its spelling, for the note to offer
     // what a word there might have been.
