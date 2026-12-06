@@ -165,8 +165,73 @@ Window {
             readonly property bool selecting: body.selectedText.length > 0 || touchSelect.selecting
             // Typed on where it stands.
             readonly property bool writing: root.writingId !== "" && root.writingId === modelData.id
-            // A checklist shows its boxes to tick until it is typed on.
-            readonly property bool boxes: modelData.checklist === true && !writing
+            // A checklist shows its boxes, read or typed on: typed on, each
+            // line is written in where it stands, Return starts the next box
+            // and Backspace in an empty one takes it away.
+            readonly property bool boxes: writing ? root.stuck.writingLines !== undefined && root.stuck.writingLines.length > 0
+                                                  : modelData.checklist === true
+            readonly property var boxLines: writing ? root.stuck.writingLines : (modelData.lines || [])
+            // The line a tap landed on, to type in when typing begins.
+            property int tappedLine: -1
+            onBoxLinesChanged: syncBoxes()
+            Component.onCompleted: {
+                syncBoxes();
+                if (writing) {
+                    Qt.callLater(root.focusWriting);
+                }
+            }
+
+            // The lines kept row by row, only added or taken at the end, so
+            // the line being written in stays as it is while the list changes
+            // round it.
+            function syncBoxes() {
+                const lines = boxes ? boxLines : [];
+                while (boxRows.count > lines.length) {
+                    boxRows.remove(boxRows.count - 1);
+                }
+                for (let i = 0; i < lines.length; ++i) {
+                    const line = lines[i];
+                    if (i >= boxRows.count) {
+                        boxRows.append({lineText: line.text, item: line.item === true, checked: line.checked === true});
+                        continue;
+                    }
+                    const row = boxRows.get(i);
+                    if (row.lineText !== line.text) boxRows.setProperty(i, "lineText", line.text);
+                    if (row.item !== (line.item === true)) boxRows.setProperty(i, "item", line.item === true);
+                    if (row.checked !== (line.checked === true)) boxRows.setProperty(i, "checked", line.checked === true);
+                }
+            }
+            ListModel {
+                id: boxRows
+            }
+
+            function focusLine(line, at) {
+                const row = boxRepeater.itemAt(Math.max(0, Math.min(line, boxRepeater.count - 1)));
+                if (row) {
+                    row.focusAt(at);
+                }
+            }
+            function nextBox(line) {
+                root.stuck.addWritingItemAfter(line);
+                Qt.callLater(note.focusLine, line + 1, 0);
+            }
+            function dropBox(line) {
+                root.stuck.removeWritingLine(line);
+                Qt.callLater(note.focusLine, Math.max(0, line - 1), -1);
+            }
+            function tappedAt(position) {
+                tappedLine = -1;
+                if (boxes) {
+                    const p = note.mapToItem(boxList, position.x, position.y);
+                    for (let i = 0; i < boxRepeater.count; ++i) {
+                        const row = boxRepeater.itemAt(i);
+                        if (row && p.y >= row.y && p.y < row.y + row.height) {
+                            tappedLine = i;
+                        }
+                    }
+                }
+                tapped();
+            }
             // Under the pointer, for the pop-out corner to show.
             readonly property bool pointed: noteHover.hovered
 
@@ -309,6 +374,18 @@ Window {
                 if (!writing) {
                     return;
                 }
+                if (boxes) {
+                    for (let i = 0; i < boxRepeater.count; ++i) {
+                        const row = boxRepeater.itemAt(i);
+                        if (row && row.typing) {
+                            return;
+                        }
+                    }
+                    focusLine(tappedLine >= 0 ? tappedLine : boxRepeater.count - 1, -1);
+                    tappedLine = -1;
+                    Qt.inputMethod.show();
+                    return;
+                }
                 if (body.text !== root.stuck.writingText) {
                     body.text = root.stuck.writingText;
                 }
@@ -325,11 +402,7 @@ Window {
                     body.deselect();
                     body.focus = false;
                 }
-            }
-            Component.onCompleted: {
-                if (writing) {
-                    Qt.callLater(root.focusWriting);
-                }
+                syncBoxes();
             }
 
             function startResize() {
@@ -462,15 +535,22 @@ Window {
                     visible: note.boxes
                     width: words.width
                     Repeater {
-                        model: note.boxes ? note.modelData.lines : []
+                        id: boxRepeater
+                        model: boxRows
                         delegate: Item {
                             id: line
-                            required property var modelData
+                            required property string lineText
+                            required property bool item
+                            required property bool checked
                             required property int index
                             width: boxList.width
                             height: Math.max(item ? 30 : 0, lineWords.implicitHeight + (item ? 8 : 4))
-                            readonly property bool item: modelData.item === true
-                            readonly property bool checked: modelData.checked === true
+
+                            readonly property bool typing: lineWords.activeFocus
+                            function focusAt(at) {
+                                lineWords.forceActiveFocus();
+                                lineWords.cursorPosition = at < 0 ? lineWords.length : Math.min(at, lineWords.length);
+                            }
 
                             Rectangle {
                                 id: tick
@@ -486,7 +566,7 @@ Window {
                                 border.color: Qt.rgba(0.1, 0.1, 0.1, tickPress.pressed ? 0.9 : 0.6)
                                 Accessible.role: Accessible.CheckBox
                                 Accessible.checked: line.checked
-                                Accessible.name: line.modelData.text
+                                Accessible.name: line.lineText
                                 Text {
                                     anchors.centerIn: parent
                                     visible: line.checked
@@ -504,18 +584,55 @@ Window {
                                     onClicked: root.stuck.setLineChecked(note.modelData.id, line.index, !line.checked)
                                 }
                             }
-                            Text {
+                            TextEdit {
                                 id: lineWords
+                                objectName: "stuckLine-" + note.modelData.id + "-" + line.index
                                 x: line.item ? 26 : 0
                                 width: parent.width - x
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: line.modelData.text
+                                text: line.lineText
+                                // Read, a tap passes through to the note,
+                                // which starts typing on it.
+                                enabled: note.writing
+                                readOnly: !note.writing
                                 color: "#1A1A1A"
                                 opacity: line.checked ? 0.5 : 1
+                                selectionColor: Qt.rgba(0, 0, 0, 0.2)
+                                selectedTextColor: "#1A1A1A"
                                 font.pixelSize: 14
-                                font.weight: Font.Medium
+                                font.weight: line.item ? Font.Medium : Font.Bold
                                 font.strikeout: line.checked
-                                wrapMode: Text.Wrap
+                                wrapMode: TextEdit.Wrap
+                                textFormat: TextEdit.PlainText
+                                selectByMouse: true
+                                onTextChanged: {
+                                    if (note.writing && activeFocus && text !== line.lineText) {
+                                        root.stuck.setWritingLine(line.index, text);
+                                    }
+                                }
+                                onCursorRectangleChanged: {
+                                    if (note.writing && activeFocus) {
+                                        words.keepInSight(Qt.rect(cursorRectangle.x, line.y + y + cursorRectangle.y,
+                                                                  cursorRectangle.width, cursorRectangle.height));
+                                    }
+                                }
+                                Keys.onEscapePressed: root.stuck.stopWriting()
+                                // The list changes after the key is answered,
+                                // so this line is never taken while it answers.
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                        event.accepted = true;
+                                        Qt.callLater(note.nextBox, line.index);
+                                    } else if (event.key === Qt.Key_Backspace && lineWords.text.length === 0
+                                               && boxRows.count > 1) {
+                                        event.accepted = true;
+                                        Qt.callLater(note.dropBox, line.index);
+                                    }
+                                }
+                                KeysOnTap {
+                                    anchors.fill: parent
+                                    target: lineWords
+                                }
                             }
                         }
                     }
@@ -618,7 +735,7 @@ Window {
             // which keep a press that starts on them to select.
             TapHandler {
                 onPressedChanged: note.pressedWith(pressed)
-                onTapped: note.tapped()
+                onTapped: eventPoint => note.tappedAt(eventPoint.position)
             }
 
             TapHandler {

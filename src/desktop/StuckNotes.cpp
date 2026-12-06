@@ -266,6 +266,32 @@ QString StuckNotes::writingText() const
     return m_writingId.isEmpty() ? QString() : m_writer->text();
 }
 
+QVariantList StuckNotes::writingLines() const
+{
+    return m_writingId.isEmpty() || !m_writer->checklist() ? QVariantList() : m_writer->lines();
+}
+
+void StuckNotes::setWritingLine(int line, const QString &text)
+{
+    if (!m_writingId.isEmpty()) {
+        m_writer->setLineText(line, text);
+    }
+}
+
+void StuckNotes::addWritingItemAfter(int line)
+{
+    if (!m_writingId.isEmpty()) {
+        m_writer->addItemAfter(line);
+    }
+}
+
+void StuckNotes::removeWritingLine(int line)
+{
+    if (!m_writingId.isEmpty()) {
+        m_writer->removeLine(line);
+    }
+}
+
 bool StuckNotes::beginWriting(const QString &noteId, const QString &key)
 {
     if (noteId == m_writingId && key == m_writingKey) {

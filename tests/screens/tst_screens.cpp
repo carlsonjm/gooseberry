@@ -150,6 +150,7 @@ class FakeStuck : public QObject
     Q_PROPERTY(QVariantList shownNotes MEMBER m_notes CONSTANT)
     Q_PROPERTY(QString writingId MEMBER m_writingId NOTIFY writingChanged)
     Q_PROPERTY(QString writingText MEMBER m_writingText NOTIFY writingTextChanged)
+    Q_PROPERTY(QVariantList writingLines MEMBER m_writingLines NOTIFY writingTextChanged)
     Q_PROPERTY(bool folded MEMBER m_folded NOTIFY foldedChanged)
 
 public:
@@ -193,6 +194,10 @@ public:
     }
     // Lines ticked or unticked, as "line:checked".
     QStringList ticked;
+    // The checklist typed on: its lines' words as typed, and the line each
+    // new box followed.
+    QStringList lineWords;
+    QList<int> boxesAfter;
 
     void setFolded(bool folded)
     {
@@ -222,6 +227,7 @@ public Q_SLOTS:
         written.append(id);
         m_writingId = id;
         m_writingText = m_notes.constFirst().toMap().value(QStringLiteral("text")).toString();
+        m_writingLines = m_notes.constFirst().toMap().value(QStringLiteral("lines")).toList();
         Q_EMIT writingChanged();
         Q_EMIT writingTextChanged();
     }
@@ -229,6 +235,27 @@ public Q_SLOTS:
     {
         typed.append(text);
         m_writingText = text;
+    }
+    void setWritingLine(int line, const QString &text)
+    {
+        lineWords.append(QStringLiteral("%1:%2").arg(line).arg(text));
+        QVariantMap row = m_writingLines.at(line).toMap();
+        row[QStringLiteral("text")] = text;
+        m_writingLines[line] = row;
+        Q_EMIT writingTextChanged();
+    }
+    void addWritingItemAfter(int line)
+    {
+        boxesAfter.append(line);
+        m_writingLines.insert(line + 1, QVariantMap{{QStringLiteral("text"), QString()},
+                                                    {QStringLiteral("item"), true},
+                                                    {QStringLiteral("checked"), false}});
+        Q_EMIT writingTextChanged();
+    }
+    void removeWritingLine(int line)
+    {
+        m_writingLines.removeAt(line);
+        Q_EMIT writingTextChanged();
     }
     void stopWriting()
     {
@@ -263,6 +290,7 @@ private:
     QVariantList m_notes;
     QString m_writingId;
     QString m_writingText;
+    QVariantList m_writingLines;
     bool m_folded = false;
 };
 
@@ -620,6 +648,28 @@ private Q_SLOTS:
         tap(window, itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2")));
         QCOMPARE(stuck.ticked.last(), QStringLiteral("n1:2:0"));
         QVERIFY(stuck.written.isEmpty());
+
+        // Typed on, the boxes stay: a tap on milk's words types in that line,
+        // Return makes a new box under it and the cursor goes there, and
+        // Backspace in the empty box takes it away again.
+        QQuickItem *milkWords = itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-1"));
+        QVERIFY(milkWords);
+        tap(window, milkWords);
+        QCOMPARE(stuck.written, QStringList{QStringLiteral("n1")});
+        QTRY_VERIFY(milkWords->hasActiveFocus());
+        QVERIFY(list->isVisible());
+        QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckWords-n1"))->isVisible());
+        QTest::keyClicks(window, QStringLiteral(" and bread"));
+        QCOMPARE(stuck.lineWords.last(), QStringLiteral("1:milk and bread"));
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(stuck.boxesAfter, QList<int>{1});
+        QQuickItem *fresh = nullptr;
+        QTRY_VERIFY((fresh = itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-2"))) && fresh->hasActiveFocus());
+        QVERIFY(itemNamed(window->contentItem(), QStringLiteral("stuckTick-n1-2"))->isVisible());
+        picture(window, QStringLiteral("stuck-checklist-typing"));
+        QTest::keyClick(window, Qt::Key_Backspace);
+        QTRY_VERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-3")));
+        QTRY_VERIFY(itemNamed(window->contentItem(), QStringLiteral("stuckLine-n1-1"))->hasActiveFocus());
     }
 
     // The pop-out corner shows on a note pointed at, and opens it as a Card.

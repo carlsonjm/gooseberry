@@ -51,6 +51,9 @@ class StuckNotes : public QObject, protected QDBusContext
     // surface keeps the note it is typing on.
     Q_PROPERTY(QString writingId READ writingId NOTIFY writingChanged)
     Q_PROPERTY(QString writingText READ writingText NOTIFY writingTextChanged)
+    // The note typed on, line by line, when it is a checklist: each a map of
+    // text, item and checked, as Capture gives them. Empty otherwise.
+    Q_PROPERTY(QVariantList writingLines READ writingLines NOTIFY writingTextChanged)
     // The notes over the window now are folded into a dot.
     Q_PROPERTY(bool folded READ folded NOTIFY foldedChanged)
     // Folded notes are drawn elsewhere, as an island in the desktop's panel,
@@ -72,6 +75,7 @@ public:
     bool shown() const { return !m_shownKeys.isEmpty(); }
     QString writingId() const { return m_writingId; }
     QString writingText() const;
+    QVariantList writingLines() const;
     bool folded() const { return m_folded; }
     bool dotElsewhere() const { return !m_dotHolders.isEmpty(); }
 
@@ -82,6 +86,11 @@ public:
     Q_INVOKABLE void write(const QString &noteId);
     Q_INVOKABLE void setWritingText(const QString &text);
     Q_INVOKABLE void stopWriting();
+    // A checklist typed on keeps its boxes: a line's words changed, a new
+    // item after a line (Return), an empty line taken away (Backspace).
+    Q_INVOKABLE void setWritingLine(int line, const QString &text);
+    Q_INVOKABLE void addWritingItemAfter(int line);
+    Q_INVOKABLE void removeWritingLine(int line);
     // A checklist line ticked or unticked on a note over the window, kept at
     // once; the note typed on takes it as its own writing.
     Q_INVOKABLE void setLineChecked(const QString &noteId, int line, bool checked);
