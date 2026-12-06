@@ -645,10 +645,7 @@ Item {
                         glyph: "shuffle-pop-out"
                         text: i18n("Open as Card")
                         tip: i18n("Open as Card: the note in a window of its own, beside your apps")
-                        background: Rectangle {
-                            radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
-                        }
+                        faceSize: 32
                         onClicked: quick.cardRequested()
                     }
                     IconButton {
@@ -657,10 +654,7 @@ Item {
                         glyph: "shuffle-close"
                         text: i18n("Close")
                         tip: i18n("Close (Esc). The note is already kept.")
-                        background: Rectangle {
-                            radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
-                        }
+                        faceSize: 32
                         onClicked: quick.closeRequested()
                     }
                 }

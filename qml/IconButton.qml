@@ -19,6 +19,10 @@ QQC2.AbstractButton {
     // What a pointer resting on it is told: its words, where they are not
     // already beside the glyph.
     property string tip: showText ? "" : text
+    // How wide the round face is drawn. The whole button still takes the
+    // touch; a window's buttons draw a smaller face that sits close round
+    // the mark.
+    property real faceSize: 0
 
     implicitHeight: 44
     implicitWidth: showText ? Math.max(44, row.implicitWidth + 2 * horizontalPadding) : 44
@@ -29,12 +33,17 @@ QQC2.AbstractButton {
     QQC2.ToolTip.visible: hovered && tip.length > 0
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
-    background: Rectangle {
-        objectName: "face"
-        radius: height / 2
-        color: Qt.alpha(Kirigami.Theme.textColor, button.down ? 0.16 : button.checked ? 0.24 : button.hovered ? 0.12 : 0)
-        Behavior on color {
-            ColorAnimation { duration: 120; easing.type: Easing.OutCubic }
+    background: Item {
+        Rectangle {
+            objectName: "face"
+            anchors.centerIn: parent
+            width: button.faceSize > 0 ? button.faceSize : parent.width
+            height: button.faceSize > 0 ? button.faceSize : parent.height
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.textColor, button.down ? 0.16 : button.checked ? 0.24 : button.hovered ? 0.12 : 0)
+            Behavior on color {
+                ColorAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
         }
     }
 

@@ -86,9 +86,14 @@ Kirigami.ApplicationWindow {
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 onClicked: note.chooseColour()
-                background: Rectangle {
-                    radius: height / 2
-                    color: Qt.alpha(note.ink, cardColour.down ? 0.16 : (cardColour.hovered || note.choosingColour) ? 0.12 : 0)
+                background: Item {
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 32
+                        height: 32
+                        radius: 16
+                        color: Qt.alpha(note.ink, cardColour.down ? 0.16 : (cardColour.hovered || note.choosingColour) ? 0.12 : 0)
+                    }
                 }
                 contentItem: Item {
                     Rectangle {
@@ -116,6 +121,7 @@ Kirigami.ApplicationWindow {
                     glyph: "shuffle-put-back"
                     text: i18n("Back to quick note")
                     ink: Qt.alpha(note.ink, 0.8)
+                    faceSize: 32
                     onClicked: root.shell.backToQuickNote(root)
                 }
                 Rectangle {
@@ -129,6 +135,7 @@ Kirigami.ApplicationWindow {
                     glyph: "shuffle-minimize"
                     text: i18n("Minimize")
                     ink: Qt.alpha(note.ink, 0.8)
+                    faceSize: 32
                     onClicked: root.showMinimized()
                 }
                 IconButton {
@@ -136,6 +143,7 @@ Kirigami.ApplicationWindow {
                     glyph: root.fullScreen ? "shuffle-restore" : "shuffle-fullscreen"
                     text: root.fullScreen ? i18n("Restore size") : i18n("Full screen")
                     ink: Qt.alpha(note.ink, 0.8)
+                    faceSize: 32
                     onClicked: root.toggleFullScreen()
                 }
                 IconButton {
@@ -144,6 +152,7 @@ Kirigami.ApplicationWindow {
                     text: i18n("Close")
                     tip: i18n("Close. The note is already kept.")
                     ink: Qt.alpha(note.ink, 0.8)
+                    faceSize: 32
                     onClicked: root.close()
                 }
             }
