@@ -1225,38 +1225,58 @@ private Q_SLOTS:
         QTRY_VERIFY(!named(QStringLiteral("offers"))->isVisible());
     }
 
-    // Pick a time: a day on and an hour and a quarter later than the next
-    // whole hour, then Set.
+    // Pick a time: a day tapped in the row, the wheels turned to a quarter
+    // past ten in the morning, and the one button, which says what it will
+    // do. The arrow goes back to the quick times; a time gone cannot be set.
     void pickATime()
     {
         type(m_view.get(), QStringLiteral("Split Rock review"));
         tap(m_view.get(), named(QStringLiteral("remind")));
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
-        QTRY_VERIFY(named(QStringLiteral("timePicker"))->isVisible());
-        QDateTime start = QDateTime::currentDateTime().addSecs(3600);
-        start.setTime(QTime(start.time().hour(), 0));
+        QQuickItem *picker = named(QStringLiteral("timePicker"));
+        QTRY_VERIFY(picker->isVisible());
+        QVERIFY(!named(QStringLiteral("remind-pick")));
         picture(m_view.get(), QStringLiteral("note-pick"));
-        tap(m_view.get(), named(QStringLiteral("dayOn")));
-        tap(m_view.get(), named(QStringLiteral("hourOn")));
-        tap(m_view.get(), named(QStringLiteral("minutesOn")));
-        // The day shown is the day of the time picked: late in the evening
-        // the hour on carries it past midnight, two days on.
-        const QDateTime picked = start.addDays(1).addSecs(75 * 60);
-        const qint64 daysOn = QDate::currentDate().daysTo(picked.date());
-        QCOMPARE(named(QStringLiteral("pickedDay"))->property("text").toString(),
-                 daysOn == 1 ? QStringLiteral("Tomorrow") : QLocale().toString(picked.date(), QStringLiteral("dddd")));
-        tap(m_view.get(), named(QStringLiteral("setTime")));
+
+        // Back to the quick times, and in again.
+        tap(m_view.get(), named(QStringLiteral("pickBack")));
+        QTRY_VERIFY(named(QStringLiteral("remind-pick")));
+        QVERIFY(!picker->isVisible());
+        tap(m_view.get(), named(QStringLiteral("remind-pick")));
+        QTRY_VERIFY(picker->isVisible());
+
+        tap(m_view.get(), named(QStringLiteral("day-1")));
+        const bool twelve = picker->property("twelve").toBool();
+        named(QStringLiteral("hours"))->setProperty("currentIndex", twelve ? 9 : 10);
+        named(QStringLiteral("minutes"))->setProperty("currentIndex", 1);
+        if (twelve) {
+            named(QStringLiteral("halfDay"))->setProperty("currentIndex", 0);
+        }
+        const QDateTime picked(QDate::currentDate().addDays(1), QTime(10, 15));
+        QQuickItem *set = named(QStringLiteral("setTime"));
+        QCOMPARE(set->property("text").toString(),
+                 QStringLiteral("Remind tomorrow at %1").arg(QLocale().toString(QTime(10, 15), QLocale::ShortFormat)));
+        tap(m_view.get(), set);
         QCOMPARE(m_capture->remindAt(), picked);
-        QVERIFY(!named(QStringLiteral("timePicker"))->isVisible());
-        // Nothing before now can be picked.
+        QVERIFY(!picker->isVisible());
+
+        // Today, at an hour already gone, the button cannot set it.
         tap(m_view.get(), named(QStringLiteral("remind")));
         tap(m_view.get(), named(QStringLiteral("remind-pick")));
-        for (int i = 0; i < 3; ++i) {
-            tap(m_view.get(), named(QStringLiteral("dayBack")));
-            tap(m_view.get(), named(QStringLiteral("hourBack")));
+        QTRY_VERIFY(picker->isVisible());
+        tap(m_view.get(), named(QStringLiteral("day-0")));
+        const QDateTime gone = QDateTime::currentDateTime().addSecs(-3600);
+        if (gone.date() == QDate::currentDate()) {
+            const int hour = gone.time().hour();
+            named(QStringLiteral("hours"))->setProperty("currentIndex", twelve ? (hour % 12 == 0 ? 11 : hour % 12 - 1) : hour);
+            if (twelve) {
+                named(QStringLiteral("halfDay"))->setProperty("currentIndex", hour >= 12 ? 1 : 0);
+            }
+            named(QStringLiteral("minutes"))->setProperty("currentIndex", 0);
+            QTRY_VERIFY(!set->isEnabled());
+            tap(m_view.get(), set);
+            QCOMPARE(m_capture->remindAt(), picked);
         }
-        tap(m_view.get(), named(QStringLiteral("setTime")));
-        QVERIFY(m_capture->remindAt() > QDateTime::currentDateTime());
     }
 
     // Checklist turns the lines into items under their heading, each ticked

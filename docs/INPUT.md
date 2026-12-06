@@ -132,7 +132,7 @@ Checklist and Remind sit under the note on the card.
 | Tap Remind | The times it offers rise from it in a short list: Later today, two hours on to the hour, while that is before the evening; This evening, 7 PM, until 6 PM; Tomorrow, 9 AM; Next time this opens, for a note written on a window; and Pick a time. |
 | Tap one of the times | The note reminds you then and goes on the planner on that day. Remind now says when, and a cross beside it takes the reminder away. |
 | Tap Next time this opens | The note reminds you the next time a window opens on that document. It has no day, so it stays among the ideas. |
-| Tap Pick a time, then the arrows, then Set | The list turns into the time picker: any day, a day at a time, and any time, an hour or a quarter hour at a time, never before now. |
+| Tap Pick a time, then a day, flick the wheels, then the button | The list turns into the time picker: a row of days, today first, swiped sideways for the rest of the fortnight; wheels for the hour, the minutes in quarters and, where the clock reads in twelve hours, AM or PM; and one button that says what it will do, such as Remind tomorrow at 10:15 AM. A time already gone cannot be set: the button asks for a later one. The arrow at the top goes back to the quick times. |
 | Tap Remind on a note that has one | The times come up again; a new choice replaces the old reminder. |
 
 A reminder is the desktop's own notification, shown once: the note's first

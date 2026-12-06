@@ -1047,7 +1047,7 @@ Item {
         id: remindSheet
         objectName: "reminderChoices"
         visible: quick.choosingReminder
-        width: quick.pickingTime ? Math.max(280, timePicker.implicitWidth + 12) : 280
+        width: quick.pickingTime ? 360 : 280
         color: quick.surface
         onWidthChanged: if (visible) quick.placeSheet(remindSheet, remindButton, true)
 
@@ -1080,6 +1080,7 @@ Item {
                 quick.closeSheets();
                 quick.focusText();
             }
+            onBackRequested: quick.pickingTime = false
         }
     }
 
