@@ -1,0 +1,5 @@
+<!-- Suite window set: Stick a note to a window; the suite's own drawing, not Lucide. -->
+<svg color="#F8F8FF" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <rect x="3" y="3" width="18" height="18" rx="3.5" fill="currentColor" fill-opacity="0.5" stroke="none"/>
+  <path d="M13 11h6a2 2 0 0 1 2 2v3.5L16.5 21H13a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z" fill="currentColor" stroke="none"/>
+</svg>

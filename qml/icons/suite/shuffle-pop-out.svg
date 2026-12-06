@@ -1,0 +1,5 @@
+<!-- Suite window set: Pop out as a card; the suite's own drawing, not Lucide. -->
+<svg color="#F8F8FF" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <rect x="3" y="10" width="11" height="11" rx="2.75" fill="currentColor" fill-opacity="0.5" stroke="none"/>
+  <path d="M12 4h8v8" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

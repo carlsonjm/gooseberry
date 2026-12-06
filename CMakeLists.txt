@@ -70,6 +70,14 @@ qt_add_qml_module(gooseberry-screens
         qml/TouchSelect.qml
     RESOURCES
         qml/icons/note.svg
+        qml/icons/suite/shuffle-pop-out.svg
+        qml/icons/suite/shuffle-put-back.svg
+        qml/icons/suite/shuffle-close.svg
+        qml/icons/suite/shuffle-stick.svg
+        qml/icons/suite/shuffle-more.svg
+        qml/icons/suite/shuffle-pin.svg
+        qml/icons/suite/shuffle-back.svg
+        qml/icons/suite/shuffle-add.svg
         qml/icons/lucide/app-window.svg
         qml/icons/lucide/bell.svg
         qml/icons/lucide/check.svg

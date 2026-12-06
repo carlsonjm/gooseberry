@@ -624,35 +624,35 @@ Item {
                     IconButton {
                         objectName: "openAsCard"
                         visible: quick.closable && !quick.asCard && quick.capture.kept
-                        glyph: "app-window"
+                        glyph: "shuffle-pop-out"
                         text: i18n("Open as Card")
                         tip: i18n("Open as Card: the note in a window of its own, beside your apps")
                         background: Rectangle {
                             radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
                         }
                         onClicked: quick.cardRequested()
                     }
                     IconButton {
                         objectName: "closeNote"
                         visible: quick.closable && !quick.asCard
-                        glyph: "x"
+                        glyph: "shuffle-close"
                         text: i18n("Close")
                         tip: i18n("Close (Esc). The note is already kept.")
                         background: Rectangle {
                             radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
                         }
                         onClicked: quick.closeRequested()
                     }
                     IconButton {
                         objectName: "backToQuickNote"
                         visible: quick.asCard
-                        glyph: "undo-2"
+                        glyph: "shuffle-put-back"
                         text: i18n("Back to quick note")
                         background: Rectangle {
                             radius: height / 2
-                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0.06)
+                            color: Qt.alpha(Kirigami.Theme.textColor, parent.down ? 0.16 : parent.hovered ? 0.12 : 0)
                         }
                         onClicked: quick.backRequested()
                     }
@@ -747,7 +747,7 @@ Item {
                 IconButton {
                     id: stuckChip
                     objectName: "stuckChip"
-                    glyph: "pin"
+                    glyph: "shuffle-stick"
                     // Unstuck, the pin alone, with its words on a resting
                     // pointer; stuck, the window's name beside it.
                     showText: quick.capture.stuck
@@ -847,7 +847,7 @@ Item {
                     id: more
                     objectName: "more"
                     visible: quick.capture.kept && !quick.capture.readOnly
-                    glyph: "ellipsis"
+                    glyph: "shuffle-more"
                     text: i18n("More")
                     checked: quick.showingMore
                     onClicked: {
@@ -916,7 +916,7 @@ Item {
             MenuRow {
                 objectName: "pin"
                 visible: !quick.capture.readOnly && quick.capture.text.trim().length > 0
-                glyph: "lucide/pin.svg"
+                glyph: "suite/shuffle-pin.svg"
                 text: quick.capture.pinned
                     ? (quick.capture.insideShuffle ? i18n("Unpin from the Actions Panel") : i18n("Unpin from the panel"))
                     : (quick.capture.insideShuffle ? i18n("Pin to the Actions Panel") : i18n("Pin to the panel"))

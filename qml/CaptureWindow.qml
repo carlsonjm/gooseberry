@@ -252,7 +252,7 @@ Window {
                 objectName: "back"
                 x: 16
                 y: 12
-                iconName: "go-previous"
+                iconName: Qt.resolvedUrl("icons/suite/shuffle-back.svg")
                 text: root.backLabel
                 onClicked: root.shell.goBack()
             }

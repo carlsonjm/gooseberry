@@ -45,7 +45,8 @@ QQC2.AbstractButton {
             spacing: 8
             Kirigami.Icon {
                 visible: button.glyph.length > 0
-                source: Qt.resolvedUrl("icons/lucide/" + button.glyph + ".svg")
+                // The suite's own window set, whose names start "shuffle-", beside Lucide.
+                source: Qt.resolvedUrl("icons/" + (button.glyph.startsWith("shuffle-") ? "suite/" : "lucide/") + button.glyph + ".svg")
                 implicitWidth: 20
                 implicitHeight: 20
                 color: button.ink

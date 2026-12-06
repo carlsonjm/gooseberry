@@ -260,7 +260,7 @@ Window {
                     anchors.centerIn: parent
                     width: 16
                     height: 16
-                    source: Qt.resolvedUrl("icons/lucide/app-window.svg")
+                    source: Qt.resolvedUrl("icons/suite/shuffle-pop-out.svg")
                     color: "#FFFFFF"
                     isMask: true
                 }
