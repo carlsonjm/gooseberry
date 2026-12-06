@@ -469,10 +469,22 @@ across, light to deep down the field, within a range soft enough for the
 words to read on, with Surprise me for a random one. A note in such a colour
 stores it as `#RRGGBB` in its header, where the five store their names, so
 any version that knows only the five shows the first of them instead. Keep it
-adds the colour to Yours, six at most, kept in Gooseberry's settings folder
-for every note. (The maintainer, 6 December: "an easy fun way to pick their
-own past the basics.") Rejected: a free colour wheel with full saturation and
-darkness, where the words stop reading on the note.
+adds the colour to the end of the colour list. (The maintainer, 6 December:
+"an easy fun way to pick their own past the basics.") Rejected: a free colour
+wheel with full saturation and darkness, where the words stop reading on the
+note.
+
+The colour list is one list, not five basics and the person's own apart: the
+five are only where it starts. Edit drags a colour to another place and takes
+any colour out, the five included; a new note takes the first colour. A note
+already in a colour taken out keeps it. With every colour taken out, new notes
+take the desktop's accent, so a note always has a colour. The list, at most
+twelve, is kept in Gooseberry's settings folder as `palette`, one colour a
+line; a list never arranged is the five then any colours made before it was
+one list. (The maintainer, 6 December: "note colors should probably be able to
+replace defaults and reorder them, so no need to separate new colors added,
+there just has to be at least one, or it then defaults to whatever the shuffle
+color is set to.")
 
 ## With the keys up the card stops a gutter below the Context Bar
 

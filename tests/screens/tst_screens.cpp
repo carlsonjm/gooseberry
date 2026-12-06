@@ -1204,16 +1204,15 @@ private Q_SLOTS:
         picture(m_view.get(), QStringLiteral("note-written"));
     }
 
-    // Under the five, the person's own: the + opens a field, Surprise me
-    // gives the note a colour from it at once, and Keep it adds that colour
-    // to Yours, for every note.
+    // The one colour list: the + opens a field, Surprise me gives the note a
+    // colour from it at once, a hex typed colours it, and Keep it adds that
+    // colour to the end of the list, for every note; Edit takes colours out.
     void colourOfOnesOwn()
     {
         type(m_view.get(), QStringLiteral("Paint the shed"));
         tap(m_view.get(), named(QStringLiteral("colourDot")));
         QVERIFY(named(QStringLiteral("colours"))->isVisible());
         QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
-        QVERIFY(!named(QStringLiteral("own-0")));
         tap(m_view.get(), named(QStringLiteral("makeColour")));
         QVERIFY(named(QStringLiteral("colourField"))->isVisible());
         tap(m_view.get(), named(QStringLiteral("surprise")));
@@ -1236,14 +1235,25 @@ private Q_SLOTS:
         const QString typed = m_capture->colour();
         tap(m_view.get(), named(QStringLiteral("keepColour")));
         QVERIFY(!named(QStringLiteral("colourField"))->isVisible());
-        QTRY_VERIFY(named(QStringLiteral("own-0")));
-        QVERIFY(named(QStringLiteral("own-0"))->property("chosen").toBool());
-        QCOMPARE(Gooseberry::ownColours(), QStringList{typed});
+        QTRY_VERIFY(named(QStringLiteral("colour-") + typed));
+        QVERIFY(named(QStringLiteral("colour-") + typed)->property("chosen").toBool());
+        QCOMPARE(Gooseberry::noteColours().constLast(), typed);
+
+        // Edit: × takes a colour out of the one list, starters included,
+        // and Done puts the arranging away.
+        tap(m_view.get(), named(QStringLiteral("editColours")));
+        QTRY_VERIFY(named(QStringLiteral("removeColour-stone"))->isVisible());
+        picture(m_view.get(), QStringLiteral("note-colours-edit"));
+        tap(m_view.get(), named(QStringLiteral("removeColour-stone")));
+        QTRY_VERIFY(!Gooseberry::noteColours().contains(QStringLiteral("stone")));
+        QTRY_VERIFY(!named(QStringLiteral("colour-stone")));
+        tap(m_view.get(), named(QStringLiteral("editColours")));
+        QTRY_VERIFY(!named(QStringLiteral("removeColour-lake"))->isVisible());
 
         // A tap on the page beside the list puts it away.
         tap(m_view.get(), named(QStringLiteral("sheetsAway")));
         QVERIFY(!named(QStringLiteral("colours"))->isVisible());
-        Gooseberry::forgetOwnColour(typed);
+        Gooseberry::setNoteColours(Gooseberry::colourNames());
     }
 
     // One line, already filled in: the folder, and the window in front.

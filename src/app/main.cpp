@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "Note.h"
 #include "NoteStore.h"
 #include "Product.h"
 #include "QuickNoteService.h"
@@ -15,6 +16,7 @@
 
 #include <QApplication>
 #include <QIcon>
+#include <QPalette>
 #include <QQmlEngine>
 #include <QQuickStyle>
 #include <QSessionManager>
@@ -39,6 +41,9 @@ int main(int argc, char *argv[])
     about.setDesktopFileName(QStringLiteral(GOOSEBERRY_APP_ID));
     KAboutData::setApplicationData(about);
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral(GOOSEBERRY_APP_ID)));
+    // A new note's colour when the person has emptied the colour list: the
+    // desktop's accent, as the palette gives it at start.
+    Gooseberry::setAccentColour(app.palette().color(QPalette::Highlight).name());
 
     // Gooseberry stays running between notes, so the next tap is answered at
     // once; closing the board or the card only puts it away.

@@ -568,7 +568,7 @@ QVariantMap QuickNoteService::state(bool open) const
         : m_capture->folder().isEmpty()        ? QStringLiteral("loose")
                                                : QStringLiteral("project");
     QStringList hexes;
-    const QStringList names = colourNames();
+    const QStringList names = noteColours();
     for (const QString &name : names) {
         hexes.append(colourHex(name));
     }

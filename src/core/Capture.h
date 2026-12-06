@@ -50,7 +50,7 @@ class Capture : public QObject
     Q_PROPERTY(QVariantList folders READ folderChoices NOTIFY foldersChanged)
     Q_PROPERTY(QString workspace READ workspace NOTIFY contextChanged)
     Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
-    Q_PROPERTY(QVariantList colours READ colours CONSTANT)
+    Q_PROPERTY(QVariantList colours READ colours NOTIFY noteChanged)
     // The reminder: a time, or the next time the note's window opens.
     Q_PROPERTY(QDateTime remindAt READ remindAt NOTIFY reminderChanged)
     Q_PROPERTY(bool remindOnOpen READ remindOnOpen NOTIFY reminderChanged)
@@ -93,11 +93,13 @@ public:
     // The note colours in the order offered: each a map of name and hex.
     QVariantList colours() const;
     Q_INVOKABLE QString hexFor(const QString &colour) const { return colourHex(colour); }
-    // The colours the person made, for every note: read as the colour list
-    // opens, so a colour made in another window is there too.
-    Q_INVOKABLE QStringList ownColours() const { return Gooseberry::ownColours(); }
+    // The person's colour list, for every note: read as the colour list
+    // opens, so a change made in another window is there too.
+    Q_INVOKABLE QStringList noteColours() const { return Gooseberry::noteColours(); }
+    Q_INVOKABLE void moveColour(int from, int to) const { Gooseberry::moveColour(from, to); }
+    Q_INVOKABLE QString accentColour() const { return Gooseberry::accentColour(); }
     Q_INVOKABLE void keepOwnColour(const QString &hex) const { Gooseberry::keepOwnColour(hex); }
-    Q_INVOKABLE void forgetOwnColour(const QString &hex) const { Gooseberry::forgetOwnColour(hex); }
+    Q_INVOKABLE void forgetOwnColour(const QString &colour) const { Gooseberry::forgetOwnColour(colour); }
 
     QDateTime remindAt() const { return m_note.remind; }
     bool remindOnOpen() const { return m_note.remindOnOpen; }

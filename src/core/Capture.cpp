@@ -52,7 +52,7 @@ void Capture::setWaits(int pauseMs, int longestWaitMs)
 QVariantList Capture::colours() const
 {
     QVariantList list;
-    for (const QString &name : colourNames()) {
+    for (const QString &name : noteColours()) {
         list.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("hex"), colourHex(name)}});
     }
     return list;
@@ -131,12 +131,14 @@ void Capture::startNew(const CaptureContext &context)
     note.workspace = context.workspace;
     note.stuck = !context.window.isEmpty();
     note.folder = m_store->workspaceFolder(context.workspace);
+    note.colour = newNoteColour();
     reset(note, false);
 }
 
 void Capture::startNewIn(const QString &placeKey)
 {
     Note note;
+    note.colour = newNoteColour();
     note.workspace = m_context.workspace;
     note.folder = m_store->workspaceFolder(m_context.workspace);
     const qsizetype colon = placeKey.indexOf(QLatin1Char(':'));

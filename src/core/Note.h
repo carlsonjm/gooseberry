@@ -117,11 +117,22 @@ QString colourHex(const QString &name);
 // A name the header may store: one of the five, or a hex of one's own.
 bool isColour(const QString &name);
 
-// The colours the person made, oldest first, kept for every note in the
-// settings folder; at most OwnColoursKept, the oldest giving way.
-constexpr int OwnColoursKept = 6;
-QStringList ownColours();
+// The note colours offered, in the person's order: the five to start with
+// and any of their own, as one list kept for every note in the settings
+// folder. Any may be removed or moved; at most ColoursKept, a new one taking
+// the last one's place once it is full. A colour removed stays on the notes already in it.
+constexpr int ColoursKept = 12;
+QStringList noteColours();
+void setNoteColours(const QStringList &colours);
+// A colour added at the end of the list, if it is not in it already.
 void keepOwnColour(const QString &hex);
-void forgetOwnColour(const QString &hex);
+void forgetOwnColour(const QString &colour);
+void moveColour(int from, int to);
+// The desktop's accent colour, given by the program at start: what a new
+// note gets when the list is empty.
+void setAccentColour(const QString &hex);
+QString accentColour();
+// What a new note gets: the list's first colour, or the accent.
+QString newNoteColour();
 
 } // namespace Gooseberry

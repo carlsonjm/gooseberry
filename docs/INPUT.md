@@ -69,9 +69,9 @@ of its text and closed goes to the desktop's trash.
 
 | Input | What happens |
 | --- | --- |
-| Tap the dot beside the note's words | The colours open under it: the five basics, then Yours, the colours you made, with a + at the end. A tap on one colours the note and puts them away. |
-| Tap the + under Yours | A field of colours opens: every hue across, light at the top to deep at the bottom. Drag the ring and the dot follows as you drag; let go and the note takes the colour. Surprise me picks one anywhere in the field. Keep it adds the note's colour to Yours, for every note, the oldest of six giving way. |
-| Hold one of Yours | It leaves Yours. A note already in it keeps it. |
+| Tap the dot beside the note's words | The colour list opens under it: one list, in your order, with a + at the end. A tap on one colours the note and puts the list away. |
+| Tap the + at the end of the colour list | A field of colours opens: every hue across, light at the top to deep at the bottom. Drag the ring and the dot follows as you drag; let go and the note takes the colour. Surprise me picks one anywhere in the field, and a hex typed in the box under it colours the note once it is six digits. Keep it adds the note's colour to the end of the list, for every note. |
+| Tap Edit in the colour list | Drag a colour to move it along the list; × takes any colour out, the five you started with included. New notes take the first colour, or the desktop's accent once none is left. A note already in a colour taken out keeps it. Done ends the arranging. |
 | Tap beside an open list | The list goes away and the cursor goes back to the note; the tap does nothing else. |
 | Tap an offer under the note | What the words asked for is done: a day named sets a reminder at nine that morning (six for tonight), lines begun with "- " become a checklist, a #word keeps the note in that folder, made if new, a full stop or comma after the word left out of its name. The offer goes. |
 | Tap the checklist glyph | The lines become a checklist; again, plain text. |

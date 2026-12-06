@@ -57,7 +57,10 @@ Item {
     property bool makingColour: false
     property string trying: ""
     // The person's own colours, read as the colours open.
+    // The colour list, in the person's order, and whether it is being
+    // arranged: dragged to reorder, × to remove.
     property var yours: []
+    property bool editingColours: false
 
     function focusText() {
         closeSheets();
@@ -88,6 +91,7 @@ Item {
         choosingReminder = false;
         pickingTime = false;
         makingColour = false;
+        editingColours = false;
         trying = "";
         showingMore = false;
     }
@@ -121,7 +125,8 @@ Item {
         if (!opening) {
             return;
         }
-        yours = capture.ownColours();
+        yours = capture.noteColours();
+        editingColours = false;
         choosingColour = true;
     }
 
@@ -156,7 +161,7 @@ Item {
 
     function keepColour() {
         capture.keepOwnColour(capture.hexFor(capture.colour));
-        yours = capture.ownColours();
+        yours = capture.noteColours();
         makingColour = false;
     }
 
@@ -1106,58 +1111,113 @@ Item {
             anchors.margins: 8
             spacing: 2
 
-            QQC2.Label {
+            RowLayout {
+                Layout.fillWidth: true
                 Layout.leftMargin: 10
-                Layout.topMargin: 4
-                text: i18n("Basics")
-                font.pixelSize: 13
-                color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
-            }
-            Row {
-                Repeater {
-                    model: quick.capture.colours
-                    delegate: Swatch {
-                        required property var modelData
-                        objectName: "colour-" + modelData.name
-                        hex: modelData.hex
-                        chosen: quick.capture.colour === modelData.name
-                        Accessible.name: modelData.name
-                        onClicked: {
-                            quick.capture.colour = modelData.name;
-                            quick.focusText();
-                        }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: quick.editingColours ? i18n("Drag to reorder, × to remove") : i18n("Colours")
+                    font.pixelSize: 13
+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
+                    elide: Text.ElideRight
+                }
+                QQC2.AbstractButton {
+                    id: editColours
+                    objectName: "editColours"
+                    implicitWidth: editWords.implicitWidth + 20
+                    implicitHeight: 32
+                    focusPolicy: Qt.NoFocus
+                    text: quick.editingColours ? i18n("Done") : i18n("Edit")
+                    Accessible.name: text
+                    onClicked: {
+                        quick.editingColours = !quick.editingColours;
+                        quick.makingColour = false;
+                    }
+                    background: Rectangle {
+                        radius: 16
+                        color: Qt.alpha(Kirigami.Theme.textColor, editColours.down ? 0.16 : editColours.hovered ? 0.1 : 0)
+                    }
+                    contentItem: QQC2.Label {
+                        id: editWords
+                        text: editColours.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
                     }
                 }
             }
-            QQC2.Label {
-                Layout.leftMargin: 10
-                Layout.topMargin: 4
-                text: i18n("Yours")
-                font.pixelSize: 13
-                color: Qt.alpha(Kirigami.Theme.textColor, 0.6)
-            }
-            Row {
+            // One list: the colours to start with and the person's own, in
+            // their order. Tapped, a colour is the note's; while arranged,
+            // one dragged moves along the list and × takes it out. Emptied,
+            // new notes take the desktop's accent.
+            Flow {
+                id: colourFlow
+                Layout.fillWidth: true
                 Repeater {
                     model: quick.yours
                     delegate: Swatch {
+                        id: entry
                         required property string modelData
                         required property int index
-                        objectName: "own-" + index
-                        hex: modelData
-                        chosen: quick.capture.colour.toUpperCase() === modelData
+                        objectName: "colour-" + modelData
+                        hex: quick.capture.hexFor(modelData)
+                        chosen: !quick.editingColours && quick.capture.colour.toUpperCase() === modelData.toUpperCase()
                         Accessible.name: modelData
-                        QQC2.ToolTip.text: i18n("Hold to remove")
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        z: entryDrag.active ? 2 : 0
                         onClicked: {
+                            if (quick.editingColours) {
+                                return;
+                            }
                             quick.capture.colour = modelData;
                             quick.focusText();
                         }
-                        // A held colour of one's own goes; a note already
-                        // in it keeps it.
-                        onPressAndHold: {
-                            quick.capture.forgetOwnColour(modelData);
-                            quick.yours = quick.capture.ownColours();
+                        DragHandler {
+                            id: entryDrag
+                            enabled: quick.editingColours
+                            onActiveChanged: {
+                                if (active) {
+                                    return;
+                                }
+                                // Dropped: the place under its middle.
+                                const across = Math.max(1, Math.floor(colourFlow.width / entry.width));
+                                const column = Math.max(0, Math.min(across - 1, Math.floor((entry.x + entry.width / 2) / entry.width)));
+                                const row = Math.max(0, Math.floor((entry.y + entry.height / 2) / entry.height));
+                                const to = Math.min(quick.yours.length - 1, row * across + column);
+                                quick.capture.moveColour(entry.index, to);
+                                quick.yours = quick.capture.noteColours();
+                            }
+                        }
+                        QQC2.AbstractButton {
+                            objectName: "removeColour-" + entry.modelData
+                            visible: quick.editingColours
+                            x: entry.width - width + 4
+                            y: -4
+                            width: 28
+                            height: 28
+                            focusPolicy: Qt.NoFocus
+                            Accessible.name: i18n("Remove this colour")
+                            onClicked: {
+                                quick.capture.forgetOwnColour(entry.modelData);
+                                quick.yours = quick.capture.noteColours();
+                            }
+                            background: null
+                            contentItem: Item {
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 16
+                                    height: 16
+                                    radius: 8
+                                    color: Kirigami.Theme.textColor
+                                    QQC2.Label {
+                                        anchors.centerIn: parent
+                                        text: "×" // not translated: a cross
+                                        font.pixelSize: 12
+                                        font.weight: Font.Bold
+                                        color: quick.surface
+                                    }
+                                }
+                            }
                         }
                     }
                 }
