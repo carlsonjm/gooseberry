@@ -85,7 +85,9 @@ Four places, one set of notes.
 - **Finding the document again.** A window's identity lasts only while it is
   open, so a card's notes come back by the document's name. A renamed
   document leaves its notes waiting under the old name, on the board and in
-  their folder (`DECISIONS.md`).
+  their folder (`DECISIONS.md`), unless they were up over its window at the
+  time: notes that are up follow their window to whatever it shows next, as
+  a browser's new page.
 - **The dot needs a title bar the desktop draws.** An application that draws
   its own top bar has no dot there; its notes are on the board and, with
   Kadunce, in Spread, and once brought up they fold to their dot on the window
