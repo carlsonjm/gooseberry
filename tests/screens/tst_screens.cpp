@@ -659,7 +659,7 @@ private Q_SLOTS:
         QTRY_VERIFY(milkWords->hasActiveFocus());
         QVERIFY(list->isVisible());
         QVERIFY(!itemNamed(window->contentItem(), QStringLiteral("stuckWords-n1"))->isVisible());
-        QTest::keyClicks(window, QStringLiteral(" and bread"));
+        type(window, QStringLiteral(" and bread"));
         QCOMPARE(stuck.lineWords.last(), QStringLiteral("1:milk and bread"));
         QTest::keyClick(window, Qt::Key_Return);
         QTRY_COMPARE(stuck.boxesAfter, QList<int>{1});
