@@ -486,6 +486,17 @@ replace defaults and reorder them, so no need to separate new colors added,
 there just has to be at least one, or it then defaults to whatever the shuffle
 color is set to.")
 
+## The quick note is written on paper in its own colour
+
+The quick-note card, and a note opened as a Card, are painted in the note's
+colour, the same paper a note stuck over a window is, so a note looks like
+itself wherever it is written. The ink is chosen by the paper's brightness:
+near-black on a light colour, near-white on a dark one, so a dark colour typed
+as hex still reads. The lists that open over the note (folder, stick, remind,
+colours, More) keep the desktop's own colours. The colour dot keeps a fine
+edge so it shows on its own paper. (The maintainer, 6 December: "How difficult
+is it to make quick notes the same color as the sticky note choice?")
+
 ## With the keys up the card stops a gutter below the Context Bar
 
 Raised by tall on-screen keys, the quick-note card stops 10 px below

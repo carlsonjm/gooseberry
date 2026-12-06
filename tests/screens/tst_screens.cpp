@@ -1256,6 +1256,27 @@ private Q_SLOTS:
         Gooseberry::setNoteColours(Gooseberry::colourNames());
     }
 
+    // The note is written on paper in its own colour, with dark ink on a
+    // light colour and light ink on a dark one; the lists keep the
+    // desktop's own colours.
+    void noteOnItsOwnPaper()
+    {
+        QQuickItem *page = named(QStringLiteral("paper"));
+        QVERIFY(page);
+        m_capture->setColour(QStringLiteral("lake"));
+        QTRY_COMPARE(page->property("color").value<QColor>(), QColor(QStringLiteral("#9ED6CB")));
+        QQuickItem *quick = page->parentItem();
+        QCOMPARE(quick->property("ink").value<QColor>(), QColor(QStringLiteral("#1A1A1A")));
+        m_capture->setColour(QStringLiteral("#203040"));
+        QTRY_COMPARE(page->property("color").value<QColor>(), QColor(QStringLiteral("#203040")));
+        QCOMPARE(quick->property("ink").value<QColor>(), QColor(QStringLiteral("#F8F8FF")));
+        tap(m_view.get(), named(QStringLiteral("colourDot")));
+        QVERIFY(named(QStringLiteral("colours"))->property("color").value<QColor>() != QColor(QStringLiteral("#203040")));
+        picture(m_view.get(), QStringLiteral("note-dark-paper"));
+        tap(m_view.get(), named(QStringLiteral("sheetsAway")));
+        m_capture->setColour(QStringLiteral("butter"));
+    }
+
     // One line, already filled in: the folder, and the window in front.
     // Each opens its choices with a tap, and one more chooses.
     void folderAndWindowAreChips()

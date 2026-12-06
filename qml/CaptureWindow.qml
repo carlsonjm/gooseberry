@@ -224,9 +224,10 @@ Window {
         }
 
         radius: 10
-        color: Kirigami.Theme.backgroundColor
+        // The note's paper, edge to edge, as the note gives it.
+        color: note.paper
         border.width: 1
-        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+        border.color: Qt.alpha(note.ink, 0.2)
         clip: true
         opacity: root.arrival
         transform: Translate {
@@ -243,6 +244,9 @@ Window {
             anchors.top: parent.top
             height: visible ? 56 : 0
             visible: root.backLabel.length > 0
+            Kirigami.Theme.colorSet: Kirigami.Theme.Window
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.textColor: note.ink
 
             Pill {
                 objectName: "back"
@@ -263,7 +267,7 @@ Window {
             capture: root.shell.capture
             title: root.shell.applicationName()
             words: root.shell.reminderLabel !== undefined ? root.shell : null
-            surface: card.color
+            paperRadius: card.radius
             closable: true
             onBoardRequested: root.allNotes()
             onCardRequested: root.shell.openAsCard()

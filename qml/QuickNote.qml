@@ -16,6 +16,27 @@ import org.kde.kirigami as Kirigami
 Item {
     id: quick
 
+    // The note is written on paper in its own colour, as a note stuck over a
+    // window is, with ink that reads on it: dark on a light colour, light on
+    // a dark one. The lists that open over it keep the desktop's own colours.
+    readonly property color paper: trying.length > 0 ? trying : capture.hexFor(capture.colour)
+    readonly property bool lightPaper: 0.299 * paper.r + 0.587 * paper.g + 0.114 * paper.b > 0.55
+    readonly property color ink: lightPaper ? "#1A1A1A" : "#F8F8FF"
+    // The paper's corners, to match what holds the note.
+    property real paperRadius: 0
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.textColor: ink
+    Kirigami.Theme.backgroundColor: paper
+
+    Rectangle {
+        objectName: "paper"
+        anchors.fill: parent
+        z: -1
+        radius: quick.paperRadius
+        color: quick.paper
+    }
+
     required property QtObject capture
     // The application's name, as its desktop file gives it.
     property string title: Qt.application.displayName
@@ -339,7 +360,13 @@ Item {
 
 
     // The card's own colour.
-    property color surface: Kirigami.Theme.backgroundColor
+    // The lists' colour: the desktop's own, never the paper's.
+    property color surface: desk.Kirigami.Theme.backgroundColor
+    Item {
+        id: desk
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
+    }
     readonly property color quiet: Qt.alpha(Kirigami.Theme.textColor, 0.68)
 
     // A row of More, its glyph and words.
@@ -410,6 +437,8 @@ Item {
         height: sheetRows.implicitHeight + 12
         y: Math.max(12, reachesTo - height)
         radius: 12
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
         // The card's own colour, given where the sheet is placed.
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
@@ -658,6 +687,9 @@ Item {
                             height: 22
                             radius: 11
                             color: quick.trying.length > 0 ? quick.trying : quick.capture.hexFor(quick.capture.colour)
+                            // On its own colour's paper, the dot keeps an edge.
+                            border.width: 2
+                            border.color: Qt.alpha(quick.ink, 0.55)
                         }
                     }
                 }
@@ -858,6 +890,8 @@ Item {
         height: moreRows.implicitHeight + 12
         y: Math.max(12, reachesTo - height)
         radius: 12
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
         color: quick.surface
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
@@ -1094,6 +1128,8 @@ Item {
     Rectangle {
         id: colourSheet
         objectName: "colours"
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
         visible: quick.choosingColour
         z: 2
         x: 8
