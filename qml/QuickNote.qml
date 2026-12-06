@@ -529,6 +529,17 @@ Item {
                 objectName: "page"
                 // Where the words start, under the strip when there is one.
                 readonly property real textTop: quick.stripHeight
+                // The words sit in a centred writing column of a book's
+                // measure, about 65 letters a line, so nobody types out to the
+                // page's edge. On a wide note the margins grow either side;
+                // a narrow one keeps a calm margin of its own. With no strip,
+                // the colour dot takes the left and the corner the right.
+                readonly property real measure: 680
+                readonly property real leftRoom: quick.topStrip ? 0 : 52
+                readonly property real room: width - leftRoom - quick.cornerWidth
+                readonly property real sidePad: room > measure + 80 ? 40 : (room > 480 ? 28 : 12)
+                readonly property real columnWidth: Math.max(120, Math.min(measure, room - 2 * sidePad))
+                readonly property real columnX: leftRoom + (room - columnWidth) / 2
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 96
@@ -538,15 +549,22 @@ Item {
                 color: "transparent"
                 clip: true
 
+                // A tap in the margin beside the column still puts you in
+                // the words.
+                TapHandler {
+                    enabled: !quick.capture.checklist && !quick.capture.readOnly
+                    onTapped: area.forceActiveFocus()
+                }
+
                 ChecklistPad {
                     id: checklistPad
                     objectName: "checklistPad"
-                    anchors.fill: parent
-                    // In a Card the colour sits in the top corner, so the words
-                    // keep no room for it.
-                    anchors.leftMargin: quick.topStrip ? 12 : 56
-                    anchors.topMargin: quick.stripHeight
-                    anchors.rightMargin: quick.cornerWidth
+                    // The same writing column as the words, with the boxes'
+                    // few pixels of their own.
+                    x: page.columnX + 4
+                    y: quick.stripHeight
+                    width: page.columnWidth - 4
+                    height: parent.height - y
                     visible: quick.capture.checklist
                     capture: quick.capture
                     ink: quick.ink
@@ -554,10 +572,11 @@ Item {
 
                 QQC2.ScrollView {
                     id: pageScroll
-                    anchors.fill: parent
-                    anchors.leftMargin: quick.topStrip ? 8 : 52
-                    anchors.topMargin: quick.stripHeight
-                    anchors.rightMargin: quick.cornerWidth
+                    objectName: "writingColumn"
+                    x: page.columnX
+                    y: quick.stripHeight
+                    width: page.columnWidth
+                    height: parent.height - y
                     visible: !quick.capture.checklist
                     QQC2.TextArea {
                         id: area

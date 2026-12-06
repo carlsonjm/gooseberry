@@ -1759,11 +1759,17 @@ private Q_SLOTS:
         QTRY_VERIFY(asCard->isVisible());
         QVERIFY(asCard->mapToItem(card, QPointF()).x() < itemNamed(card, QStringLiteral("closeNote"))->mapToItem(card, QPointF()).x());
         // As on a Card: the colour in the top-left corner, across from Open
-        // as Card and Close, and the words starting under them at the page's
-        // edge, so the colour never reads as a box beside the title.
+        // as Card and Close, and the words under them in a centred writing
+        // column of a book's measure, never out to the page's edge.
         QQuickItem *dot = itemNamed(card, QStringLiteral("colourDot"));
         QQuickItem *words = itemNamed(card, QStringLiteral("page"));
         QVERIFY(dot->mapToItem(words, QPointF()).x() < 8);
+        QQuickItem *column = itemNamed(card, QStringLiteral("writingColumn"));
+        QVERIFY(column->width() <= 680);
+        const qreal leftGap = column->mapToItem(words, QPointF()).x();
+        const qreal rightGap = words->width() - leftGap - column->width();
+        QVERIFY(leftGap >= 40);
+        QVERIFY(qAbs(leftGap - rightGap) < 1);
         QVERIFY(qAbs(dot->mapToItem(card, QPointF()).y() - asCard->mapToItem(card, QPointF()).y()) < 1);
         QCOMPARE(words->property("textTop").toReal(), 48.0);
         QVERIFY(!itemNamed(card, QStringLiteral("backToQuickNote")));
